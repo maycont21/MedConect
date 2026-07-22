@@ -48,6 +48,25 @@ def painel_paciente():
     return render_template("painel_paciente.html")
 
 
+
+@app.route("/consultas")
+def consultas():
+    return render_template("consultas.html")
+
+
+
+@app.route("/fila")
+def fila():
+    return render_template("fila.html")
+
+@app.route("/postos")
+def postos():
+    return render_template("postos.html")
+
+@app.route("/profissionais")
+def profissionais():
+    return render_template("profissionais.html")
+
 @app.route("/Cadastro_Profissional" , methods=["GET" , "POST"])
 def cadastro_profissional():
     if request.method=="POST":
@@ -71,6 +90,18 @@ def cadastro_profissional():
 @app.route("/painel_profissional")
 def painel_profissional():
     return render_template("painel_profissional.html")
+
+@app.route("/consultas_agendadas")
+def consultas_agendadas():
+    return render_template("consultas_agendadas.html")
+
+@app.route("/fila_pacientes")
+def fila_pacientes():
+    return render_template("fila_pacientes.html")
+
+@app.route("/quantidade_fila")
+def quantidade_fila():
+    return render_template("quantidade_fila.html")
 
 
 
