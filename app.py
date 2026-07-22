@@ -43,6 +43,11 @@ def cadastro_paciente():
         """
     return render_template("cadastro_paciente.html")
 
+@app.route("/painel_paciente")
+def painel_paciente():
+    return render_template("painel_paciente.html")
+
+
 @app.route("/Cadastro_Profissional" , methods=["GET" , "POST"])
 def cadastro_profissional():
     if request.method=="POST":
@@ -63,6 +68,9 @@ def cadastro_profissional():
         """
     return render_template("cadastro_profissional.html")
 
+@app.route("/painel_profissional")
+def painel_profissional():
+    return render_template("painel_profissional.html")
 
 
 
