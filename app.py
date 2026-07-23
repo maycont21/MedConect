@@ -1,4 +1,14 @@
-from flask import Flask, render_template, request
+from flask import Flask, render_template, request, redirect
+import mysql.connector
+conexao = mysql.connector.connect(
+    host="localhost",
+    user="root",
+    password="Mavitoria12@",
+    database="medconnect"
+)
+cursor = conexao.cursor()
+if conexao.is_connected():
+    print("Conexão com o MySQL realizada com sucesso!")
 
 app=Flask(__name__)
 
@@ -23,25 +33,50 @@ def login():
 
 
 
-
-@app.route("/Cadastro_Paciente" ,  methods=["GET", "POST"])
+@app.route("/cadastro_Paciente", methods=["GET", "POST"])
 def cadastro_paciente():
-    if request.method=="POST":
-        nome=request.form["nome"]
+    if request.method == "POST":
+        nome = request.form["nome"]
         idade = request.form["idade"]
         cpf = request.form["cpf"]
         email = request.form["email"]
         senha = request.form["senha"]
         sus = request.form["sus"]
 
-        return f"""
-        Paciente cadastrado:<br>
-        Nome: {nome}<br>
-        Idade: {idade}<br>
-        Email: {email}<br>
-        SUS: {sus}
+        cursor = conexao.cursor()
+
+        sql = """
+        INSERT INTO pessoa (nome, idade, cpf, email, senha)
+        VALUES (%s, %s, %s, %s, %s)
         """
+
+        valores = (nome, idade, cpf, email, senha)
+
+        cursor.execute(sql, valores)
+
+        id_pessoa = cursor.lastrowid
+
+        sql_paciente = """
+        INSERT INTO paciente (sus, id_pessoa)
+        VALUES (%s, %s)
+        """
+
+        valores_paciente = (sus, id_pessoa)
+
+        cursor.execute(sql_paciente, valores_paciente)
+
+        conexao.commit()
+
+        cursor.close()
+
+        return "Paciente cadastrado com sucesso!"
+
     return render_template("cadastro_paciente.html")
+
+      
+
+  
+    
 
 @app.route("/painel_paciente")
 def painel_paciente():
@@ -49,14 +84,27 @@ def painel_paciente():
 
 
 
-@app.route("/consultas")
-def consultas():
-    return render_template("consultas.html")
+@app.route("/agendar", methods=["GET", "POST"])
+def agendar_consulta():
+    if request.method == "POST":
+
+        data = request.form["data"]
+        horario = request.form["horario"]
+
+       
+
+        return "Consulta solicitada!"
+
+    return render_template("agendar.html")
 
 
-
-@app.route("/fila")
+@app.route("/fila", methods=["GET", "POST"])
 def fila():
+    if request.method == "POST":
+
+        
+        return "Paciente entrou na fila!"
+
     return render_template("fila.html")
 
 @app.route("/postos")
@@ -67,24 +115,47 @@ def postos():
 def profissionais():
     return render_template("profissionais.html")
 
-@app.route("/Cadastro_Profissional" , methods=["GET" , "POST"])
+@app.route("/Cadastro_Profissional", methods=["GET", "POST"])
 def cadastro_profissional():
-    if request.method=="POST":
+    if request.method == "POST":
+
         nome = request.form["nome"]
         idade = request.form["idade"]
         cpf = request.form["cpf"]
         email = request.form["email"]
         senha = request.form["senha"]
-        registro = request.form["registro"]
+
         especialidade = request.form["especialidade"]
-        return f"""
-        Profissional cadastrado:<br>
-        Nome: {nome}<br>
-        Idade: {idade}<br>
-        Email: {email}<br>
-        Registro: {registro}<br>
-        Especialidade: {especialidade}
+        registro = request.form["registro_profissional"]
+
+        cursor = conexao.cursor()
+
+        sql = """
+        INSERT INTO pessoa (nome, idade, cpf, email, senha)
+        VALUES (%s, %s, %s, %s, %s)
         """
+
+        valores = (nome, idade, cpf, email, senha)
+
+        cursor.execute(sql, valores)
+
+        id_pessoa = cursor.lastrowid
+
+        sql_profissional = """
+        INSERT INTO profissional (especialidade, registro_profissional, id_pessoa)
+        VALUES (%s, %s, %s)
+        """
+
+        valores_profissional = (especialidade, registro, id_pessoa)
+
+        cursor.execute(sql_profissional, valores_profissional)
+
+        conexao.commit()
+
+        cursor.close()
+
+        return "Profissional cadastrado com sucesso!"
+
     return render_template("cadastro_profissional.html")
 
 @app.route("/painel_profissional")
