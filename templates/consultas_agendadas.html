@@ -1,0 +1,48 @@
+<h1>Consultas Agendadas</h1>
+
+<p>Confira abaixo as consultas agendadas para atendimento.</p>
+
+<hr>
+
+<table border="1">
+
+    <h1>Consultas Agendadas</h1>
+
+<p>Confira as consultas agendadas dos pacientes.</p>
+
+<hr>
+
+<table border="1">
+
+    <tr>
+        <th>Paciente</th>
+        <th>Data</th>
+        <th>Horário</th>
+        <th>Especialidade</th>
+        <th>Status</th>
+        <th>Ação</th>
+    </tr>
+
+    {% for consulta in consultas %}
+
+    <tr>
+        <td>{{ consulta.nome }}</td>
+        <td>{{ consulta.data_consulta }}</td>
+        <td>{{ consulta.horario }}</td>
+        <td>{{ consulta.especialidade }}</td>
+        <td>{{ consulta.status }}</td>
+        <td>
+            <button>Finalizar Atendimento</button>
+        </td>
+    </tr>
+
+    {% endfor %}
+
+</table>
+
+<br>
+
+<a href="/painel_profissional">
+    <button>Voltar ao Painel</button>
+</a>
+</a>

@@ -1,67 +1,50 @@
 <!DOCTYPE html>
 <html lang="pt-br">
-<head>
-   <meta charset="UTF-8">
-   <title>Agendar Consulta</title>
-</head>
 
+<head>
+    <meta charset="UTF-8">
+    <title>Agendar Consulta</title>
+</head>
 
 <body>
 
-
 <h1>Agendar Consulta</h1>
-<form method="POST"></form>
-<label>Especialidade</label><br>
 
+<form method="POST">
 
-<select name="especialidade">
+    <label>Especialidade</label><br>
 
+    <select name="especialidade">
 
-   <option>Clínico Geral</option>
+        <option>Clínico Geral</option>
+        <option>Pediatra</option>
+        <option>Cardiologista</option>
+        <option>Dermatologista</option>
 
+    </select>
 
-   <option>Pediatra</option>
+    <br><br>
 
+    <label>Posto de Saúde</label><br>
+    <input type="text" name="localidade">
 
-   <option>Cardiologista</option>
+    <br><br>
 
+    <label>Data da Consulta</label><br>
+    <input type="date" name="data">
 
-   <option>Dermatologista</option>
+    <br><br>
 
+    <label>Horário da Consulta</label><br>
+    <input type="time" name="horario">
 
-</select>
+    <br><br>
 
-
-<br><br>
-<label>Posto de Saúde</label><br>
-
-
-<input type="text" name="localidade">
-
-
-<br><br>
-<label>Data da Consulta</label><br>
-
-
-<input type="date" name="data">
-
-
-<br><br>
-
-
-
+    <button type="submit">
+        Agendar Consulta
+    </button>
 
 </form>
-<label>Horário da Consulta</label><br>
-<input type="time" name="horario">
 
-
-<br><br>
-
-
-<button type="submit">
-Agendar Consulta
-</button>
-</form>
 </body>
 </html>

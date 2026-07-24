@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Fila de Pacientes</title>
+</head>
+
+<body>
+
+    <h1>Fila de Pacientes</h1>
+
+<p>Confira a ordem de atendimento dos pacientes.</p>
+
+<hr>
+
+<table border="1">
+
+    <tr>
+        <th>Posição</th>
+        <th>Paciente</th>
+        <th>Horário</th>
+        <th>Status</th>
+    </tr>
+
+    {% for paciente in fila %}
+
+    <tr>
+        <td>{{ paciente.posicao }}</td>
+        <td>{{ paciente.nome }}</td>
+        <td>{{ paciente.horario }}</td>
+        <td>{{ paciente.status }}</td>
+    </tr>
+
+    {% endfor %}
+
+</table>
+
+<br>
+
+<a href="/painel_profissional">
+    <button>Voltar ao Painel</button>
+</a>
+    
+
+</body>
+
+</html>

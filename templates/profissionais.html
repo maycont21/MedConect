@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Profissionais Disponíveis</title>
+</head>
+
+<body>
+<h1>Profissionais Disponíveis</h1>
+
+<p>Confira os profissionais de saúde disponíveis para atendimento.</p>
+
+<hr>
+
+<table border="1">
+
+    <tr>
+        <th>Profissional</th>
+        <th>Especialidade</th>
+    </tr>
+
+    {% for profissional in profissionais %}
+
+    <tr>
+        <td>{{ profissional.nome }}</td>
+        <td>{{ profissional.especialidade }}</td>
+    </tr>
+
+    {% endfor %}
+
+</table>
+
+<br>
+
+<a href="/painel_paciente">
+    <button>Voltar ao Painel</button>
+</a>
+
+    </table>
+
+    <br>
+
+    <a href="/painel_paciente">
+        <button>Voltar ao Painel</button>
+    </a>
+
+</body>
+
+</html>

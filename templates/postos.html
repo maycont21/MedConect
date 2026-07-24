@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Postos de Saúde</title>
+</head>
+
+<body>
+
+    <h1>Postos de Saúde</h1>
+
+<p>Confira os postos de saúde disponíveis.</p>
+
+<hr>
+
+<table border="1">
+
+    <tr>
+        <th>Nome</th>
+        <th>Endereço</th>
+    </tr>
+
+    {% for posto in postos %}
+
+    <tr>
+        <td>{{ posto.nome }}</td>
+        <td>{{ posto.endereco }}</td>
+    </tr>
+
+    {% endfor %}
+
+</table>
+
+<br>
+
+<a href="/painel_paciente">
+    <button>Voltar ao Painel</button>
+</a>
+</body>
+
+</html>
+
+
+# aqui vai utilizar o banco de dados para mostrar as informações

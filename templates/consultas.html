@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Consultas do Paciente</title>
+</head>
+
+<body>
+
+    <h1>Minhas Consultas</h1>
+
+    <p>Abaixo estão as consultas agendadas.</p>
+
+    <hr>
+
+    <table border="1">
+
+    <tr>
+        <th>Data</th>
+        <th>Horário</th>
+        <th>Status</th>
+    </tr>
+
+    {% for consulta in consultas %}
+
+    <tr>
+        <td>{{ consulta.data_consulta }}</td>
+        <td>{{ consulta.horario }}</td>
+        <td>{{ consulta.status }}</td>
+    </tr>
+
+    {% endfor %}
+
+</table>
+
+<br>
+
+<a href="/painel_paciente">
+    <button>Voltar ao Painel</button>
+    </a>
+
+</body>
+
+</html>

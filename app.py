@@ -21,27 +21,56 @@ def escolha():
     return render_template("escolha.html")
 
 
-@app.route("/Login", methods= ["GET","POST"])
+@app.route("/login", methods=["GET", "POST"])
 def login():
-    if request.method=="POST":
+
+    if request.method == "POST":
+
         email = request.form["email"]
         senha = request.form["senha"]
 
-        return f"Você digitou: {email} - {senha}"
+        cursor = conexao.cursor(dictionary=True)
+
+        sql = """
+        SELECT * FROM pessoa
+        WHERE email = %s AND senha = %s
+        """
+
+        valores = (email, senha)
+
+        cursor.execute(sql, valores)
+
+        usuario = cursor.fetchone()
+
+        cursor.close()
+        if usuario:
+
+            if usuario["escolha"] == "Paciente":
+                return redirect("/painel_paciente")
+
+            elif usuario["escolha"] == "Profissional":
+                return redirect("/painel_profissional")
+
+        else:
+            return "E-mail ou senha inválidos."
+
     return render_template("login.html")
 
 
 
 
-@app.route("/cadastro_Paciente", methods=["GET", "POST"])
+@app.route("/cadastro_paciente", methods=["GET", "POST"])
 def cadastro_paciente():
     if request.method == "POST":
         nome = request.form["nome"]
         idade = request.form["idade"]
         cpf = request.form["cpf"]
         email = request.form["email"]
-        senha = request.form["senha"]
         sus = request.form["sus"]
+        senha = request.form["senha"]
+        confirmar_senha = request.form["confirmar_senha"]
+        if senha != confirmar_senha:
+            return "As senhas não são iguais"
 
         cursor = conexao.cursor()
 
@@ -85,48 +114,140 @@ def painel_paciente():
 
 
 @app.route("/agendar", methods=["GET", "POST"])
-def agendar_consulta():
+def agendar():
+
     if request.method == "POST":
 
-        data = request.form["data"]
+        id_paciente = request.form["id_paciente"]
+        id_profissional = request.form["id_profissional"]
+        data_consulta = request.form["data_consulta"]
         horario = request.form["horario"]
 
-       
+        status = "Agendada"
 
-        return "Consulta solicitada!"
+        cursor = conexao.cursor()
+
+        sql = """
+        INSERT INTO consultas 
+        (id_paciente, id_profissional, data_consulta, horario, status)
+        VALUES (%s, %s, %s, %s, %s)
+        """
+
+        valores = (
+            id_paciente,
+            id_profissional,
+            data_consulta,
+            horario,
+            status
+        )
+
+        cursor.execute(sql, valores)
+
+        conexao.commit()
+
+        cursor.close()
+
+        return "Consulta agendada com sucesso!"
 
     return render_template("agendar.html")
 
+@app.route("/consultas")
+def consultas():
 
-@app.route("/fila", methods=["GET", "POST"])
+    cursor = conexao.cursor(dictionary=True)
+
+    cursor.execute("""
+        SELECT data_consulta, horario, status
+        FROM consultas
+    """)
+
+    consultas = cursor.fetchall()
+
+    cursor.close()
+
+    return render_template(
+        "consultas.html",
+        consultas=consultas
+    )
+
+
+@app.route("/fila")
 def fila():
-    if request.method == "POST":
 
-        
-        return "Paciente entrou na fila!"
+    cursor = conexao.cursor(dictionary=True)
 
-    return render_template("fila.html")
+    cursor.execute("""
+        SELECT posicao, data_entrada
+        FROM fila
+    """)
+
+    fila = cursor.fetchall()
+
+    cursor.close()
+
+    return render_template(
+        "fila.html",
+        fila=fila
+    )
 
 @app.route("/postos")
 def postos():
-    return render_template("postos.html")
+
+    cursor = conexao.cursor(dictionary=True)
+
+    cursor.execute("""
+        SELECT nome, endereco
+        FROM postos
+    """)
+
+    postos = cursor.fetchall()
+
+    cursor.close()
+
+    return render_template(
+        "postos.html",
+        postos=postos
+    )
 
 @app.route("/profissionais")
-def profissionais():
-    return render_template("profissionais.html")
+def profissionais_disponiveis():
 
-@app.route("/Cadastro_Profissional", methods=["GET", "POST"])
+    cursor = conexao.cursor(dictionary=True)
+
+    cursor.execute("""
+        SELECT nome, especialidade
+        FROM pessoa
+        INNER JOIN profissional
+        ON pessoa.id_pessoa = profissional.id_pessoa
+    """)
+
+    profissionais = cursor.fetchall()
+
+    cursor.close()
+
+    return render_template(
+        "profissionais.html",
+        profissionais=profissionais
+    )
+
+@app.route("/cadastro_Profissional", methods=["GET", "POST"])
 def cadastro_profissional():
     if request.method == "POST":
 
         nome = request.form["nome"]
-        idade = request.form["idade"]
+        idade = int(request.form["idade"])
         cpf = request.form["cpf"]
         email = request.form["email"]
         senha = request.form["senha"]
+        confirmar_senha = request.form["confirmar_senha"]
+        if senha != confirmar_senha:
+            return "As senhas não são iguais"
+        if idade < 18:
+          return "Cadastro não permitido. O profissional deve ter 18 anos ou mais."
 
         especialidade = request.form["especialidade"]
-        registro = request.form["registro_profissional"]
+        registro = request.form["registro"]
+        localidade = request.form["localidade"]
 
         cursor = conexao.cursor()
 
@@ -162,17 +283,70 @@ def cadastro_profissional():
 def painel_profissional():
     return render_template("painel_profissional.html")
 
+
 @app.route("/consultas_agendadas")
 def consultas_agendadas():
-    return render_template("consultas_agendadas.html")
+
+    cursor = conexao.cursor(dictionary=True)
+
+    cursor.execute("""
+        SELECT
+            pessoa.nome,
+            consultas.data_consulta,
+            consultas.horario,
+            profissional.especialidade,
+            consultas.status
+        FROM consultas
+        INNER JOIN paciente
+            ON consultas.id_paciente = paciente.id_paciente
+        INNER JOIN pessoa
+            ON paciente.id_pessoa = pessoa.id_pessoa
+        INNER JOIN profissional
+            ON consultas.id_profissional = profissional.id_profissional
+    """)
+
+    consultas = cursor.fetchall()
+
+    cursor.close()
+
+    return render_template(
+        "consultas_agendadas.html",
+        consultas=consultas
+    )
+
+    
+
 
 @app.route("/fila_pacientes")
 def fila_pacientes():
-    return render_template("fila_pacientes.html")
 
+    cursor = conexao.cursor(dictionary=True)
+
+    cursor.execute("SELECT * FROM fila")
+
+    fila = cursor.fetchall()
+
+    cursor.close()
+
+    return render_template(
+        "fila_pacientes.html",
+        fila=fila
+    )
 @app.route("/quantidade_fila")
 def quantidade_fila():
-    return render_template("quantidade_fila.html")
+
+    cursor = conexao.cursor()
+
+    cursor.execute("SELECT COUNT(*) FROM fila")
+
+    quantidade = cursor.fetchone()[0]
+
+    cursor.close()
+
+    return render_template(
+        "quantidade_fila.html",
+        quantidade=quantidade
+    )
 
 
 
