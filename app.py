@@ -75,22 +75,22 @@ def cadastro_paciente():
         cursor = conexao.cursor()
 
         sql = """
-        INSERT INTO pessoa (nome, idade, cpf, email, senha)
+        INSERT INTO pessoa (nome, idade, cpf, email, senha, escolha)
         VALUES (%s, %s, %s, %s, %s)
         """
 
-        valores = (nome, idade, cpf, email, senha)
+        valores = (nome, idade, cpf, email, senha,  "paciente")
 
         cursor.execute(sql, valores)
 
         id_pessoa = cursor.lastrowid
 
         sql_paciente = """
-        INSERT INTO paciente (sus, id_pessoa)
+        INSERT INTO paciente (id, cartao_sus)
         VALUES (%s, %s)
         """
 
-        valores_paciente = (sus, id_pessoa)
+        valores_paciente = (id_pessoa, sus)
 
         cursor.execute(sql_paciente, valores_paciente)
 
@@ -112,7 +112,6 @@ def painel_paciente():
     return render_template("painel_paciente.html")
 
 
-
 @app.route("/agendar", methods=["GET", "POST"])
 def agendar():
 
@@ -120,6 +119,7 @@ def agendar():
 
         id_paciente = request.form["id_paciente"]
         id_profissional = request.form["id_profissional"]
+        id_posto = request.form["id_posto"]
         data_consulta = request.form["data_consulta"]
         horario = request.form["horario"]
 
@@ -129,13 +129,14 @@ def agendar():
 
         sql = """
         INSERT INTO consultas 
-        (id_paciente, id_profissional, data_consulta, horario, status)
-        VALUES (%s, %s, %s, %s, %s)
+        (id_paciente, id_profissional, id_posto, data_consulta, horario, status)
+        VALUES (%s, %s, %s, %s, %s, %s)
         """
 
         valores = (
             id_paciente,
             id_profissional,
+            id_posto,
             data_consulta,
             horario,
             status
@@ -149,7 +150,26 @@ def agendar():
 
         return "Consulta agendada com sucesso!"
 
-    return render_template("agendar.html")
+   
+    cursor = conexao.cursor(dictionary=True)
+    cursor.execute("""
+        SELECT profissional.id, pessoa.nome, profissional.especialidade
+        FROM pessoa
+        INNER JOIN profissional ON pessoa.id = profissional.id
+    """)
+    profissionais = cursor.fetchall()
+
+    
+    cursor.execute("SELECT id, nome FROM postos")
+    postos = cursor.fetchall()
+
+    cursor.close()
+
+    return render_template(
+        "agendar.html",
+        profissionais=profissionais,
+        postos=postos
+    )
 
 @app.route("/consultas")
 def consultas():
@@ -170,14 +190,13 @@ def consultas():
         consultas=consultas
     )
 
-
 @app.route("/fila")
 def fila():
 
     cursor = conexao.cursor(dictionary=True)
 
     cursor.execute("""
-        SELECT posicao, data_entrada
+        SELECT numero_senha, horario_entrada
         FROM fila
     """)
 
@@ -215,11 +234,11 @@ def profissionais_disponiveis():
     cursor = conexao.cursor(dictionary=True)
 
     cursor.execute("""
-        SELECT nome, especialidade
-        FROM pessoa
-        INNER JOIN profissional
-        ON pessoa.id_pessoa = profissional.id_pessoa
-    """)
+    SELECT nome, especialidade
+    FROM pessoa
+    INNER JOIN profissional
+    ON pessoa.id = profissional.id
+""")
 
     profissionais = cursor.fetchall()
 
@@ -251,23 +270,23 @@ def cadastro_profissional():
 
         cursor = conexao.cursor()
 
-        sql = """
-        INSERT INTO pessoa (nome, idade, cpf, email, senha)
+        sql= """
+        INSERT INTO pessoa (nome, idade, cpf, email, senha, escolha)
         VALUES (%s, %s, %s, %s, %s)
         """
 
-        valores = (nome, idade, cpf, email, senha)
+        valores = (nome, idade, cpf, email, senha, "profissional")
 
         cursor.execute(sql, valores)
 
         id_pessoa = cursor.lastrowid
 
         sql_profissional = """
-        INSERT INTO profissional (especialidade, registro_profissional, id_pessoa)
+        INSERT INTO profissional (id, crm, especialidade)
         VALUES (%s, %s, %s)
         """
 
-        valores_profissional = (especialidade, registro, id_pessoa)
+        valores_profissional = (id_pessoa, registro, especialidade)
 
         cursor.execute(sql_profissional, valores_profissional)
 
@@ -290,21 +309,20 @@ def consultas_agendadas():
     cursor = conexao.cursor(dictionary=True)
 
     cursor.execute("""
-        SELECT
-            pessoa.nome,
-            consultas.data_consulta,
-            consultas.horario,
-            profissional.especialidade,
-            consultas.status
-        FROM consultas
-        INNER JOIN paciente
-            ON consultas.id_paciente = paciente.id_paciente
-        INNER JOIN pessoa
-            ON paciente.id_pessoa = pessoa.id_pessoa
-        INNER JOIN profissional
-            ON consultas.id_profissional = profissional.id_profissional
-    """)
-
+    SELECT
+        pessoa.nome,
+        consultas.data_consulta,
+        consultas.horario,
+        profissional.especialidade,
+        consultas.status
+    FROM consultas
+    INNER JOIN paciente
+        ON consultas.id_paciente = paciente.id
+    INNER JOIN pessoa
+        ON paciente.id = pessoa.id
+    INNER JOIN profissional
+        ON consultas.id_profissional = profissional.id
+""")
     consultas = cursor.fetchall()
 
     cursor.close()
@@ -322,7 +340,17 @@ def fila_pacientes():
 
     cursor = conexao.cursor(dictionary=True)
 
-    cursor.execute("SELECT * FROM fila")
+    cursor.execute("""
+        SELECT
+            fila.numero_senha,
+            pessoa.nome,
+            fila.horario_entrada,
+            fila.atendido
+        FROM fila
+        INNER JOIN paciente ON fila.id_paciente = paciente.id
+        INNER JOIN pessoa ON paciente.id = pessoa.id
+        ORDER BY fila.numero_senha
+    """)
 
     fila = cursor.fetchall()
 

@@ -16,20 +16,19 @@
 
 <table border="1">
 
-    <tr>
-        <th>Posição</th>
-        <th>Data de Entrada</th>
-    </tr>
+   <tr>
+    <th>Número da Senha</th>
+    <th>Horário de Entrada</th>
+</tr>
 
-    {% for paciente in fila %}
+{% for paciente in fila %}
 
-    <tr>
-        <td>{{ paciente.posicao }}</td>
-        <td>{{ paciente.data_entrada }}</td>
-    </tr>
+<tr>
+    <td>{{ paciente.numero_senha }}</td>
+    <td>{{ paciente.horario_entrada }}</td>
+</tr>
 
-    {% endfor %}
-
+{% endfor %}
 </table>
 
 <br>

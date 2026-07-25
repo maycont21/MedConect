@@ -12,31 +12,38 @@
 
 <form method="POST">
 
-    <label>Especialidade</label><br>
+    <label>Seu ID de paciente (temporário)</label><br>
+    <input type="number" name="id_paciente" required>
 
-    <select name="especialidade">
+    <br><br>
 
-        <option>Clínico Geral</option>
-        <option>Pediatra</option>
-        <option>Cardiologista</option>
-        <option>Dermatologista</option>
+    <label>Profissional</label><br>
 
+    <select name="id_profissional" required>
+        {% for prof in profissionais %}
+        <option value="{{ prof.id }}">{{ prof.nome }} - {{ prof.especialidade }}</option>
+        {% endfor %}
     </select>
 
     <br><br>
 
     <label>Posto de Saúde</label><br>
-    <input type="text" name="localidade">
+
+    <select name="id_posto" required>
+        {% for posto in postos %}
+        <option value="{{ posto.id }}">{{ posto.nome }}</option>
+        {% endfor %}
+    </select>
 
     <br><br>
 
     <label>Data da Consulta</label><br>
-    <input type="date" name="data">
+    <input type="date" name="data_consulta" required>
 
     <br><br>
 
     <label>Horário da Consulta</label><br>
-    <input type="time" name="horario">
+    <input type="time" name="horario" required>
 
     <br><br>
 

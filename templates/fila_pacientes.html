@@ -16,24 +16,23 @@
 
 <table border="1">
 
-    <tr>
-        <th>Posição</th>
-        <th>Paciente</th>
-        <th>Horário</th>
-        <th>Status</th>
-    </tr>
+   <tr>
+    <th>Senha</th>
+    <th>Paciente</th>
+    <th>Horário de Entrada</th>
+    <th>Atendido</th>
+</tr>
 
-    {% for paciente in fila %}
+{% for paciente in fila %}
 
-    <tr>
-        <td>{{ paciente.posicao }}</td>
-        <td>{{ paciente.nome }}</td>
-        <td>{{ paciente.horario }}</td>
-        <td>{{ paciente.status }}</td>
-    </tr>
+<tr>
+    <td>{{ paciente.numero_senha }}</td>
+    <td>{{ paciente.nome }}</td>
+    <td>{{ paciente.horario_entrada }}</td>
+    <td>{{ "Sim" if paciente.atendido else "Não" }}</td>
+</tr>
 
-    {% endfor %}
-
+{% endfor %}
 </table>
 
 <br>
