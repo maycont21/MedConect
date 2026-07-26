@@ -1,0 +1,8 @@
+<svg width="420" height="120" viewBox="0 0 420 120" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="60" cy="60" r="48" fill="#1E5F63"/>
+  <rect x="48" y="32" width="24" height="56" rx="6" fill="#FFFFFF"/>
+  <rect x="32" y="48" width="56" height="24" rx="6" fill="#FFFFFF"/>
+  <circle cx="60" cy="60" r="9" fill="#4CAF7D"/>
+  <text x="130" y="55" font-family="Poppins, sans-serif" font-weight="700" font-size="34" fill="#164A4D">Med</text>
+  <text x="130" y="90" font-family="Poppins, sans-serif" font-weight="700" font-size="34" fill="#4CAF7D">Connect</text>
+</svg>

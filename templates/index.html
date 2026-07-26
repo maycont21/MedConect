@@ -1,20 +1,23 @@
 <!DOCTYPE html>
 <html>
     <head>
-        <title> MédicoNet</title>
+        <meta charset="UTF-8">
+        <title>MedConnect</title>
+        <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     </head>
     <body>
-        <h1> Bem-vindo ao MédicoNet</h1>
-        <p> Sistema de agendamento de consultas </p>
-        <br>
-        <a href="/login">
-            <button>Login</button>
-        </a>
-        <br><br>
-        <a href="/escolha">
-            <button> Criar Conta</button>
-        </a>
-        
+        <img src="{{ url_for('static', filename='logo.svg') }}" alt="MedConnect" width="280">
+
+        <p class="subtitulo">Sistema de agendamento de consultas</p>
+
+        <div class="grupo-botoes">
+            <a href="/login">
+                <button>Login</button>
+            </a>
+            <a href="/escolha">
+                <button>Criar Conta</button>
+            </a>
+        </div>
 
     </body>
 

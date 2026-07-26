@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, redirect
+from flask import Flask, render_template, request, redirect, session
 import mysql.connector
 conexao = mysql.connector.connect(
     host="localhost",
@@ -11,6 +11,7 @@ if conexao.is_connected():
     print("Conexão com o MySQL realizada com sucesso!")
 
 app=Flask(__name__)
+app.secret_key = "medconnect_chave_secreta_123"
 
 @app.route("/")
 def inicio():
@@ -29,7 +30,7 @@ def login():
         email = request.form["email"]
         senha = request.form["senha"]
 
-        cursor = conexao.cursor(dictionary=True)
+        cursor = conexao.cursor(dictionary=True, buffered=True)
 
         sql = """
         SELECT * FROM pessoa
@@ -44,6 +45,10 @@ def login():
 
         cursor.close()
         if usuario:
+
+            session["id_pessoa"] = usuario["id"]
+            session["nome"] = usuario["nome"]
+            session["escolha"] = usuario["escolha"]
 
             if usuario["escolha"] == "Paciente":
                 return redirect("/painel_paciente")
@@ -72,14 +77,14 @@ def cadastro_paciente():
         if senha != confirmar_senha:
             return "As senhas não são iguais"
 
-        cursor = conexao.cursor()
+        cursor = conexao.cursor(buffered=True)
 
         sql = """
-        INSERT INTO pessoa (nome, idade, cpf, email, senha, escolha)
-        VALUES (%s, %s, %s, %s, %s)
-        """
+            INSERT INTO pessoa (nome, idade, cpf, email, senha, escolha)
+            VALUES (%s, %s, %s, %s, %s, %s)
+                """
 
-        valores = (nome, idade, cpf, email, senha,  "paciente")
+        valores = (nome, idade, cpf, email, senha, "Paciente")
 
         cursor.execute(sql, valores)
 
@@ -98,14 +103,11 @@ def cadastro_paciente():
 
         cursor.close()
 
-        return "Paciente cadastrado com sucesso!"
+        return redirect("/login")
 
     return render_template("cadastro_paciente.html")
 
       
-
-  
-    
 
 @app.route("/painel_paciente")
 def painel_paciente():
@@ -116,8 +118,7 @@ def painel_paciente():
 def agendar():
 
     if request.method == "POST":
-
-        id_paciente = request.form["id_paciente"]
+        id_paciente = session.get("id_pessoa")
         id_profissional = request.form["id_profissional"]
         id_posto = request.form["id_posto"]
         data_consulta = request.form["data_consulta"]
@@ -125,7 +126,7 @@ def agendar():
 
         status = "Agendada"
 
-        cursor = conexao.cursor()
+        cursor = conexao.cursor(buffered=True)
 
         sql = """
         INSERT INTO consultas 
@@ -148,7 +149,7 @@ def agendar():
 
         cursor.close()
 
-        return "Consulta agendada com sucesso!"
+        return redirect("/painel_paciente")
 
    
     cursor = conexao.cursor(dictionary=True)
@@ -174,7 +175,7 @@ def agendar():
 @app.route("/consultas")
 def consultas():
 
-    cursor = conexao.cursor(dictionary=True)
+    cursor = conexao.cursor(dictionary=True , buffered=True )
 
     cursor.execute("""
         SELECT data_consulta, horario, status
@@ -193,7 +194,7 @@ def consultas():
 @app.route("/fila")
 def fila():
 
-    cursor = conexao.cursor(dictionary=True)
+    cursor = conexao.cursor(dictionary=True, buffered=True)
 
     cursor.execute("""
         SELECT numero_senha, horario_entrada
@@ -212,7 +213,7 @@ def fila():
 @app.route("/postos")
 def postos():
 
-    cursor = conexao.cursor(dictionary=True)
+    cursor = conexao.cursor(dictionary=True , buffered=True)
 
     cursor.execute("""
         SELECT nome, endereco
@@ -231,7 +232,7 @@ def postos():
 @app.route("/profissionais")
 def profissionais_disponiveis():
 
-    cursor = conexao.cursor(dictionary=True)
+    cursor = conexao.cursor(dictionary=True, buffered=True)
 
     cursor.execute("""
     SELECT nome, especialidade
@@ -249,7 +250,7 @@ def profissionais_disponiveis():
         profissionais=profissionais
     )
 
-@app.route("/cadastro_Profissional", methods=["GET", "POST"])
+@app.route("/cadastro_profissional", methods=["GET", "POST"])
 def cadastro_profissional():
     if request.method == "POST":
 
@@ -268,14 +269,14 @@ def cadastro_profissional():
         registro = request.form["registro"]
         localidade = request.form["localidade"]
 
-        cursor = conexao.cursor()
+        cursor = conexao.cursor(buffered=True)
 
-        sql= """
-        INSERT INTO pessoa (nome, idade, cpf, email, senha, escolha)
-        VALUES (%s, %s, %s, %s, %s)
-        """
+        sql = """
+            INSERT INTO pessoa (nome, idade, cpf, email, senha, escolha)
+            VALUES (%s, %s, %s, %s, %s, %s)
+            """
 
-        valores = (nome, idade, cpf, email, senha, "profissional")
+        valores = (nome, idade, cpf, email, senha, "Profissional")
 
         cursor.execute(sql, valores)
 
@@ -294,7 +295,7 @@ def cadastro_profissional():
 
         cursor.close()
 
-        return "Profissional cadastrado com sucesso!"
+        return redirect("/login")
 
     return render_template("cadastro_profissional.html")
 
@@ -306,7 +307,7 @@ def painel_profissional():
 @app.route("/consultas_agendadas")
 def consultas_agendadas():
 
-    cursor = conexao.cursor(dictionary=True)
+    cursor = conexao.cursor(dictionary=True , buffered=True)
 
     cursor.execute("""
     SELECT
@@ -338,7 +339,7 @@ def consultas_agendadas():
 @app.route("/fila_pacientes")
 def fila_pacientes():
 
-    cursor = conexao.cursor(dictionary=True)
+    cursor = conexao.cursor(dictionary=True, buffered=True)
 
     cursor.execute("""
         SELECT
@@ -363,7 +364,7 @@ def fila_pacientes():
 @app.route("/quantidade_fila")
 def quantidade_fila():
 
-    cursor = conexao.cursor()
+    cursor = conexao.cursor(buffered=True)
 
     cursor.execute("SELECT COUNT(*) FROM fila")
 
