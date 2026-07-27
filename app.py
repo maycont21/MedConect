@@ -1,5 +1,6 @@
 from flask import Flask, render_template, request, redirect, session
 import mysql.connector
+from models import Pessoa, Paciente, Profissional
 conexao = mysql.connector.connect(
     host="localhost",
     user="root",
@@ -54,13 +55,37 @@ def login():
                 return redirect("/painel_paciente")
 
             elif usuario["escolha"] == "Profissional":
-                return redirect("/painel_profissional")
+                cursor2 = conexao.cursor(buffered=True)
+                cursor2.execute(
+                    "UPDATE profissional SET disponivel = 1 WHERE id = %s",
+                    (usuario["id"],)
+                )
+                conexao.commit()
+                cursor2.close()
 
+                return redirect("/painel_profissional")
         else:
             return "E-mail ou senha inválidos."
 
     return render_template("login.html")
 
+
+@app.route("/encerrar_expediente")
+def encerrar_expediente():
+
+    id_pessoa = session.get("id_pessoa")
+
+    cursor = conexao.cursor(buffered=True)
+    cursor.execute(
+        "UPDATE profissional SET disponivel = 0 WHERE id = %s",
+        (id_pessoa,)
+    )
+    conexao.commit()
+    cursor.close()
+
+    session.clear()
+
+    return redirect("/")
 
 
 
@@ -79,34 +104,15 @@ def cadastro_paciente():
 
         cursor = conexao.cursor(buffered=True)
 
-        sql = """
-            INSERT INTO pessoa (nome, idade, cpf, email, senha, escolha)
-            VALUES (%s, %s, %s, %s, %s, %s)
-                """
-
-        valores = (nome, idade, cpf, email, senha, "Paciente")
-
-        cursor.execute(sql, valores)
-
-        id_pessoa = cursor.lastrowid
-
-        sql_paciente = """
-        INSERT INTO paciente (id, cartao_sus)
-        VALUES (%s, %s)
-        """
-
-        valores_paciente = (id_pessoa, sus)
-
-        cursor.execute(sql_paciente, valores_paciente)
+        paciente = Paciente(nome, idade, cpf, email, senha, sus)
+        paciente.salvar(cursor)
 
         conexao.commit()
-
         cursor.close()
 
         return redirect("/login")
 
     return render_template("cadastro_paciente.html")
-
       
 
 @app.route("/painel_paciente")
@@ -118,6 +124,7 @@ def painel_paciente():
 def agendar():
 
     if request.method == "POST":
+
         id_paciente = session.get("id_pessoa")
         id_profissional = request.form["id_profissional"]
         id_posto = request.form["id_posto"]
@@ -151,16 +158,15 @@ def agendar():
 
         return redirect("/painel_paciente")
 
-   
-    cursor = conexao.cursor(dictionary=True)
+    cursor = conexao.cursor(dictionary=True, buffered=True)
     cursor.execute("""
         SELECT profissional.id, pessoa.nome, profissional.especialidade
         FROM pessoa
         INNER JOIN profissional ON pessoa.id = profissional.id
+        WHERE profissional.disponivel = 1
     """)
     profissionais = cursor.fetchall()
 
-    
     cursor.execute("SELECT id, nome FROM postos")
     postos = cursor.fetchall()
 
@@ -263,36 +269,17 @@ def cadastro_profissional():
         if senha != confirmar_senha:
             return "As senhas não são iguais"
         if idade < 18:
-          return "Cadastro não permitido. O profissional deve ter 18 anos ou mais."
+            return "Cadastro não permitido. O profissional deve ter 18 anos ou mais."
 
         especialidade = request.form["especialidade"]
         registro = request.form["registro"]
-        localidade = request.form["localidade"]
 
         cursor = conexao.cursor(buffered=True)
 
-        sql = """
-            INSERT INTO pessoa (nome, idade, cpf, email, senha, escolha)
-            VALUES (%s, %s, %s, %s, %s, %s)
-            """
-
-        valores = (nome, idade, cpf, email, senha, "Profissional")
-
-        cursor.execute(sql, valores)
-
-        id_pessoa = cursor.lastrowid
-
-        sql_profissional = """
-        INSERT INTO profissional (id, crm, especialidade)
-        VALUES (%s, %s, %s)
-        """
-
-        valores_profissional = (id_pessoa, registro, especialidade)
-
-        cursor.execute(sql_profissional, valores_profissional)
+        profissional = Profissional(nome, idade, cpf, email, senha, registro, especialidade)
+        profissional.salvar(cursor)
 
         conexao.commit()
-
         cursor.close()
 
         return redirect("/login")
@@ -307,10 +294,11 @@ def painel_profissional():
 @app.route("/consultas_agendadas")
 def consultas_agendadas():
 
-    cursor = conexao.cursor(dictionary=True , buffered=True)
+    cursor = conexao.cursor(dictionary=True, buffered=True)
 
     cursor.execute("""
     SELECT
+        consultas.id,
         pessoa.nome,
         consultas.data_consulta,
         consultas.horario,
@@ -333,7 +321,22 @@ def consultas_agendadas():
         consultas=consultas
     )
 
-    
+
+@app.route("/finalizar_atendimento/<int:id_consulta>")
+def finalizar_atendimento(id_consulta):
+
+    cursor = conexao.cursor(buffered=True)
+
+    cursor.execute(
+        "UPDATE consultas SET status = 'Finalizada' WHERE id = %s",
+        (id_consulta,)
+    )
+
+    conexao.commit()
+
+    cursor.close()
+
+    return redirect("/consultas_agendadas")
 
 
 @app.route("/fila_pacientes")

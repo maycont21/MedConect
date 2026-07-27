@@ -6,28 +6,27 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 
-
 <body>
-
 
 <h1>Quem vai criar a conta?</h1>
 
+<br>
+
+<div class="grupo-botoes">
+    <a href="/cadastro_paciente">
+        <button>Sou Paciente</button>
+    </a>
+
+    <a href="/cadastro_profissional">
+        <button>Sou Profissional da Saúde</button>
+    </a>
+</div>
 
 <br>
 
-
-<a href="/cadastro_paciente">
-<button>Sou Paciente</button>
+<a href="/">
+    <button>Voltar</button>
 </a>
-
-
-<br><br>
-
-
-<a href="/cadastro_profissional">
-<button>Sou Profissional da Saúde</button>
-</a>
-
 
 </body>
 </html>

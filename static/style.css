@@ -140,6 +140,9 @@ button, .button {
   font-size: 0.95rem;
   cursor: pointer;
   transition: background-color 0.15s ease, transform 0.1s ease;
+  white-space: normal;
+  text-align: center;
+  max-width: 100%;
 }
 
 button:hover, .button:hover {
@@ -148,6 +151,14 @@ button:hover, .button:hover {
 
 button:active, .button:active {
   transform: scale(0.98);
+}
+
+.botao-verde {
+  background-color: var(--verde-saude);
+}
+
+.botao-verde:hover {
+  background-color: var(--azul-petroleo);
 }
 
 

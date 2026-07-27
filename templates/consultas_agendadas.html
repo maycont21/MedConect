@@ -33,8 +33,10 @@
         <td>{{ consulta.especialidade }}</td>
         <td>{{ consulta.status }}</td>
         <td>
-            <button>Finalizar Atendimento</button>
-        </td>
+    <a href="/finalizar_atendimento/{{ consulta.id }}">
+        <button>Finalizar Atendimento</button>
+    </a>
+</td>
     </tr>
 
     {% endfor %}
