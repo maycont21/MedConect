@@ -184,9 +184,10 @@ def consultas():
     cursor = conexao.cursor(dictionary=True , buffered=True )
 
     cursor.execute("""
-        SELECT data_consulta, horario, status
-        FROM consultas
-    """)
+    SELECT id, data_consulta, horario, status
+    FROM consultas
+    WHERE id_paciente = %s
+""", (session.get("id_pessoa"),))
 
     consultas = cursor.fetchall()
 
@@ -197,6 +198,21 @@ def consultas():
         consultas=consultas
     )
 
+@app.route("/cancelar_consulta/<int:id_consulta>")
+def cancelar_consulta(id_consulta):
+
+    cursor = conexao.cursor(buffered=True)
+
+    cursor.execute(
+        "UPDATE consultas SET status = 'Cancelada' WHERE id = %s",
+        (id_consulta,)
+    )
+
+    conexao.commit()
+
+    cursor.close()
+
+    return redirect("/consultas")
 @app.route("/fila")
 def fila():
 

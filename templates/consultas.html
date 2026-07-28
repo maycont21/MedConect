@@ -18,20 +18,28 @@
     <table border="1">
 
     <tr>
-        <th>Data</th>
-        <th>Horário</th>
-        <th>Status</th>
-    </tr>
+    <th>Data</th>
+    <th>Horário</th>
+    <th>Status</th>
+    <th>Ação</th>
+</tr>
 
-    {% for consulta in consultas %}
+{% for consulta in consultas %}
 
-    <tr>
-        <td>{{ consulta.data_consulta }}</td>
-        <td>{{ consulta.horario }}</td>
-        <td>{{ consulta.status }}</td>
-    </tr>
+<tr>
+    <td>{{ consulta.data_consulta }}</td>
+    <td>{{ consulta.horario }}</td>
+    <td>{{ consulta.status }}</td>
+    <td>
+        {% if consulta.status == "Agendada" %}
+        <a href="/cancelar_consulta/{{ consulta.id }}">
+            <button>Cancelar</button>
+        </a>
+        {% endif %}
+    </td>
+</tr>
 
-    {% endfor %}
+{% endfor %}
 
 </table>
 
