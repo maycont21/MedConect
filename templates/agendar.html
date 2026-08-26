@@ -4,8 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <title>Agendar Consulta</title>
-      <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 
 <body>
@@ -14,18 +13,24 @@
 
 <form method="POST">
 
-    <label>Profissional</label><br>
-
-    <select name="id_profissional" required>
-        {% for prof in profissionais %}
-        <option value="{{ prof.id }}">{{ prof.nome }} - {{ prof.especialidade }}</option>
+    <label>Especialidade</label><br>
+    <select id="especialidade" required>
+        <option value="">-- Escolha --</option>
+        {% for e in especialidades %}
+        <option value="{{ e.especialidade }}">{{ e.especialidade }}</option>
         {% endfor %}
     </select>
 
     <br><br>
 
-    <label>Posto de Saúde</label><br>
+    <label>Profissional</label><br>
+    <select name="id_profissional" id="profissional" required>
+        <option value="">-- Escolha a especialidade primeiro --</option>
+    </select>
 
+    <br><br>
+
+    <label>Posto de Saúde</label><br>
     <select name="id_posto" required>
         {% for posto in postos %}
         <option value="{{ posto.id }}">{{ posto.nome }}</option>
@@ -44,11 +49,37 @@
 
     <br><br>
 
-    <button type="submit">
-        Agendar Consulta
-    </button>
+    <button type="submit">Agendar Consulta</button>
 
 </form>
+
+<script>
+document.getElementById("especialidade").addEventListener("change", function () {
+
+    const especialidadeEscolhida = this.value;
+    const selectProfissional = document.getElementById("profissional");
+
+    if (especialidadeEscolhida === "") {
+        selectProfissional.innerHTML = "<option value=''>-- Escolha a especialidade primeiro --</option>";
+        return;
+    }
+
+    fetch("/api/profissionais_por_especialidade?especialidade=" + especialidadeEscolhida)
+        .then(function (resposta) {
+            return resposta.json();
+        })
+        .then(function (profissionais) {
+            selectProfissional.innerHTML = "";
+
+            profissionais.forEach(function (prof) {
+                const opcao = document.createElement("option");
+                opcao.value = prof.id;
+                opcao.textContent = prof.nome + " - " + prof.especialidade;
+                selectProfissional.appendChild(opcao);
+            });
+        });
+});
+</script>
 
 </body>
 </html>

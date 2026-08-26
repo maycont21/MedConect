@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, redirect, session
+from flask import Flask, render_template, request, redirect, session, jsonify
 import mysql.connector
 from models import Pessoa, Paciente, Profissional
 conexao = mysql.connector.connect(
@@ -104,13 +104,17 @@ def cadastro_paciente():
 
         cursor = conexao.cursor(buffered=True)
 
-        paciente = Paciente(nome, idade, cpf, email, senha, sus)
-        paciente.salvar(cursor)
+        try:
+            paciente = Paciente(nome, idade, cpf, email, senha, sus)
+            paciente.salvar(cursor)
+            conexao.commit()
+            cursor.close()
+            return redirect("/login")
 
-        conexao.commit()
-        cursor.close()
-
-        return redirect("/login")
+        except mysql.connector.errors.IntegrityError:
+            conexao.rollback()
+            cursor.close()
+            return "Erro: CPF, e-mail ou cartão SUS já cadastrado no sistema."
 
     return render_template("cadastro_paciente.html")
       
@@ -141,31 +145,16 @@ def agendar():
         VALUES (%s, %s, %s, %s, %s, %s)
         """
 
-        valores = (
-            id_paciente,
-            id_profissional,
-            id_posto,
-            data_consulta,
-            horario,
-            status
-        )
-
-        cursor.execute(sql, valores)
-
+        cursor.execute(sql, (id_paciente, id_profissional, id_posto, data_consulta, horario, status))
         conexao.commit()
-
         cursor.close()
 
         return redirect("/painel_paciente")
 
     cursor = conexao.cursor(dictionary=True, buffered=True)
-    cursor.execute("""
-        SELECT profissional.id, pessoa.nome, profissional.especialidade
-        FROM pessoa
-        INNER JOIN profissional ON pessoa.id = profissional.id
-        WHERE profissional.disponivel = 1
-    """)
-    profissionais = cursor.fetchall()
+
+    cursor.execute("SELECT DISTINCT especialidade FROM profissional WHERE disponivel = 1")
+    especialidades = cursor.fetchall()
 
     cursor.execute("SELECT id, nome FROM postos")
     postos = cursor.fetchall()
@@ -174,9 +163,28 @@ def agendar():
 
     return render_template(
         "agendar.html",
-        profissionais=profissionais,
+        especialidades=especialidades,
         postos=postos
     )
+    
+@app.route("/api/profissionais_por_especialidade")
+def profissionais_por_especialidade():
+
+    especialidade = request.args.get("especialidade")
+
+    cursor = conexao.cursor(dictionary=True, buffered=True)
+    cursor.execute("""
+        SELECT profissional.id, pessoa.nome, profissional.especialidade
+        FROM pessoa
+        INNER JOIN profissional ON pessoa.id = profissional.id
+        WHERE profissional.disponivel = 1
+        AND profissional.especialidade = %s
+    """, (especialidade,))
+
+    profissionais = cursor.fetchall()
+    cursor.close()
+
+    return jsonify(profissionais)
 
 @app.route("/consultas")
 def consultas():
@@ -275,7 +283,9 @@ def profissionais_disponiveis():
 @app.route("/cadastro_profissional", methods=["GET", "POST"])
 def cadastro_profissional():
     if request.method == "POST":
-
+        codigo_acesso = request.form["codigo_acesso"]
+        if codigo_acesso != "saude2026":
+            return "Código de acesso inválido. Entre em contato com a secretaria de saúde."
         nome = request.form["nome"]
         idade = int(request.form["idade"])
         cpf = request.form["cpf"]
@@ -292,13 +302,17 @@ def cadastro_profissional():
 
         cursor = conexao.cursor(buffered=True)
 
-        profissional = Profissional(nome, idade, cpf, email, senha, registro, especialidade)
-        profissional.salvar(cursor)
+        try:
+            profissional = Profissional(nome, idade, cpf, email, senha, registro, especialidade)
+            profissional.salvar(cursor)
+            conexao.commit()
+            cursor.close()
+            return redirect("/login")
 
-        conexao.commit()
-        cursor.close()
-
-        return redirect("/login")
+        except mysql.connector.errors.IntegrityError:
+            conexao.rollback()
+            cursor.close()
+            return "Erro: CPF, e-mail ou CRM já cadastrado no sistema."
 
     return render_template("cadastro_profissional.html")
 
@@ -313,21 +327,23 @@ def consultas_agendadas():
     cursor = conexao.cursor(dictionary=True, buffered=True)
 
     cursor.execute("""
-    SELECT
-        consultas.id,
-        pessoa.nome,
-        consultas.data_consulta,
-        consultas.horario,
-        profissional.especialidade,
-        consultas.status
-    FROM consultas
-    INNER JOIN paciente
-        ON consultas.id_paciente = paciente.id
-    INNER JOIN pessoa
-        ON paciente.id = pessoa.id
-    INNER JOIN profissional
-        ON consultas.id_profissional = profissional.id
-""")
+        SELECT
+            consultas.id,
+            pessoa.nome,
+            consultas.data_consulta,
+            consultas.horario,
+            profissional.especialidade,
+            consultas.status
+        FROM consultas
+        INNER JOIN paciente
+            ON consultas.id_paciente = paciente.id
+        INNER JOIN pessoa
+            ON paciente.id = pessoa.id
+        INNER JOIN profissional
+            ON consultas.id_profissional = profissional.id
+        WHERE consultas.id_profissional = %s
+    """, (session.get("id_pessoa"),))
+
     consultas = cursor.fetchall()
 
     cursor.close()
@@ -336,7 +352,6 @@ def consultas_agendadas():
         "consultas_agendadas.html",
         consultas=consultas
     )
-
 
 @app.route("/finalizar_atendimento/<int:id_consulta>")
 def finalizar_atendimento(id_consulta):
