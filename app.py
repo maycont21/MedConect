@@ -139,18 +139,37 @@ def agendar():
 
         cursor = conexao.cursor(buffered=True)
 
+       
         sql = """
         INSERT INTO consultas 
         (id_paciente, id_profissional, id_posto, data_consulta, horario, status)
         VALUES (%s, %s, %s, %s, %s, %s)
         """
-
         cursor.execute(sql, (id_paciente, id_profissional, id_posto, data_consulta, horario, status))
+
+        id_consulta = cursor.lastrowid
+
+      
+        cursor.execute(
+            "SELECT COUNT(*) FROM fila WHERE id_profissional = %s",
+            (id_profissional,)
+        )
+        quantidade_atual = cursor.fetchone()[0]
+        numero_senha = quantidade_atual + 1
+
+        
+        sql_fila = """
+        INSERT INTO fila (id_paciente, id_profissional, id_consulta, numero_senha, atendido)
+        VALUES (%s, %s, %s, %s, 0)
+        """
+        cursor.execute(sql_fila, (id_paciente, id_profissional, id_consulta, numero_senha))
+
         conexao.commit()
         cursor.close()
 
         return redirect("/painel_paciente")
 
+    
     cursor = conexao.cursor(dictionary=True, buffered=True)
 
     cursor.execute("SELECT DISTINCT especialidade FROM profissional WHERE disponivel = 1")
@@ -166,6 +185,8 @@ def agendar():
         especialidades=especialidades,
         postos=postos
     )
+      
+    
     
 @app.route("/api/profissionais_por_especialidade")
 def profissionais_por_especialidade():
@@ -221,23 +242,50 @@ def cancelar_consulta(id_consulta):
     cursor.close()
 
     return redirect("/consultas")
+
 @app.route("/fila")
 def fila():
 
+    id_paciente = session.get("id_pessoa")
+
     cursor = conexao.cursor(dictionary=True, buffered=True)
 
+    # Busca a entrada do paciente logado na fila, que ainda não foi atendida
     cursor.execute("""
-        SELECT numero_senha, horario_entrada
+        SELECT numero_senha, id_profissional
         FROM fila
-    """)
+        WHERE id_paciente = %s AND atendido = 0
+        ORDER BY id DESC
+        LIMIT 1
+    """, (id_paciente,))
 
-    fila = cursor.fetchall()
+    minha_fila = cursor.fetchone()
+
+    if not minha_fila:
+        cursor.close()
+        return render_template("fila.html", tem_consulta=False)
+
+   
+    cursor.execute("""
+        SELECT COUNT(*) AS quantidade
+        FROM fila
+        WHERE id_profissional = %s
+        AND atendido = 0
+        AND numero_senha < %s
+    """, (minha_fila["id_profissional"], minha_fila["numero_senha"]))
+
+    pessoas_na_frente = cursor.fetchone()["quantidade"]
+
+    tempo_estimado = pessoas_na_frente * 60  
 
     cursor.close()
 
     return render_template(
         "fila.html",
-        fila=fila
+        tem_consulta=True,
+        minha_senha=minha_fila["numero_senha"],
+        pessoas_na_frente=pessoas_na_frente,
+        tempo_estimado=tempo_estimado
     )
 
 @app.route("/postos")
