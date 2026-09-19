@@ -1,43 +1,48 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
-
 <head>
     <meta charset="UTF-8">
-    <title>Posição na Fila</title>
+    <title>Fila de Atendimento</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-
 <body>
 
     <h1>Fila de Atendimento</h1>
 
-<p>Confira sua posição na fila.</p>
+    {% if tem_consulta %}
 
-<hr>
+        <p>Confira sua posição na fila.</p>
 
-<table border="1">
+        <hr>
 
-   <tr>
-    <th>Número da Senha</th>
-    <th>Horário de Entrada</th>
-</tr>
+        <table border="1">
+            <tr>
+                <th>Sua Senha</th>
+                <th>Pessoas na Frente</th>
+                <th>Tempo Estimado de Espera</th>
+            </tr>
+            <tr>
+                <td>{{ minha_senha }}</td>
+                <td>{{ pessoas_na_frente }}</td>
+                <td>{{ tempo_estimado }} minutos</td>
+            </tr>
+        </table>
 
-{% for paciente in fila %}
+    {% else %}
 
-<tr>
-    <td>{{ paciente.numero_senha }}</td>
-    <td>{{ paciente.horario_entrada }}</td>
-</tr>
+        <p>Você ainda não possui uma consulta agendada. Agende uma consulta para acompanhar sua posição na fila.</p>
 
-{% endfor %}
-</table>
+        <a href="/agendar">
+            <button>Agendar Consulta</button>
+        </a>
 
-<br><br>
+    {% endif %}
 
-<a href="/painel_paciente">
-    <button>Voltar ao Painel</button>
+    <br>
+
+    <a href="/painel_paciente">
+        <button>Voltar ao Painel</button>
     </a>
 
 </body>
-
 </html>

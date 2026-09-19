@@ -250,7 +250,6 @@ def fila():
 
     cursor = conexao.cursor(dictionary=True, buffered=True)
 
-    # Busca a entrada do paciente logado na fila, que ainda não foi atendida
     cursor.execute("""
         SELECT numero_senha, id_profissional
         FROM fila
@@ -265,7 +264,6 @@ def fila():
         cursor.close()
         return render_template("fila.html", tem_consulta=False)
 
-   
     cursor.execute("""
         SELECT COUNT(*) AS quantidade
         FROM fila
@@ -276,7 +274,7 @@ def fila():
 
     pessoas_na_frente = cursor.fetchone()["quantidade"]
 
-    tempo_estimado = pessoas_na_frente * 60  
+    tempo_estimado = pessoas_na_frente * 60
 
     cursor.close()
 
@@ -287,7 +285,6 @@ def fila():
         pessoas_na_frente=pessoas_na_frente,
         tempo_estimado=tempo_estimado
     )
-
 @app.route("/postos")
 def postos():
 
@@ -421,6 +418,8 @@ def finalizar_atendimento(id_consulta):
 @app.route("/fila_pacientes")
 def fila_pacientes():
 
+    id_profissional = session.get("id_pessoa")
+
     cursor = conexao.cursor(dictionary=True, buffered=True)
 
     cursor.execute("""
@@ -432,8 +431,10 @@ def fila_pacientes():
         FROM fila
         INNER JOIN paciente ON fila.id_paciente = paciente.id
         INNER JOIN pessoa ON paciente.id = pessoa.id
+        WHERE fila.id_profissional = %s
+        AND fila.atendido = 0
         ORDER BY fila.numero_senha
-    """)
+    """, (id_profissional,))
 
     fila = cursor.fetchall()
 
