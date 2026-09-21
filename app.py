@@ -361,6 +361,8 @@ def cadastro_profissional():
 
     return render_template("cadastro_profissional.html")
 
+
+
 @app.route("/painel_profissional")
 def painel_profissional():
     return render_template("painel_profissional.html")
@@ -397,6 +399,10 @@ def consultas_agendadas():
         "consultas_agendadas.html",
         consultas=consultas
     )
+@app.route("/sair")
+def sair():
+    session.clear()
+    return redirect("/")
 
 @app.route("/finalizar_atendimento/<int:id_consulta>")
 def finalizar_atendimento(id_consulta):
@@ -447,9 +453,14 @@ def fila_pacientes():
 @app.route("/quantidade_fila")
 def quantidade_fila():
 
+    id_profissional = session.get("id_pessoa")
+
     cursor = conexao.cursor(buffered=True)
 
-    cursor.execute("SELECT COUNT(*) FROM fila")
+    cursor.execute(
+        "SELECT COUNT(*) FROM fila WHERE id_profissional = %s AND atendido = 0",
+        (id_profissional,)
+    )
 
     quantidade = cursor.fetchone()[0]
 
@@ -459,7 +470,6 @@ def quantidade_fila():
         "quantidade_fila.html",
         quantidade=quantidade
     )
-
 
 
 if __name__=="__main__":
