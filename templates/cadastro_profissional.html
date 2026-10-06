@@ -1,69 +1,70 @@
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
-   <meta charset="UTF-8">
-   <title>Cadastro do Profissional</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cadastro do Profissional</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
 
+<nav class="navbar">
+    <div class="marca">
+        <div class="marca-icone">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                <rect x="10" y="4" width="4" height="16" rx="1.5" fill="white"/>
+                <rect x="4" y="10" width="16" height="4" rx="1.5" fill="white"/>
+                <circle cx="12" cy="12" r="2.2" fill="#4CAF7D"/>
+            </svg>
+        </div>
+        <div class="marca-nome">Med<span>Connect</span></div>
+    </div>
+</nav>
 
-<h1>Cadastro do Profissional de Saúde</h1>
+<div class="form-container">
+    <h1 class="pagina-titulo">Cadastro do Profissional</h1>
 
+    {% with mensagens = get_flashed_messages(with_categories=true) %}
+        {% for categoria, mensagem in mensagens %}
+            <div class="banner banner-{{ categoria }}">{{ mensagem }}</div>
+        {% endfor %}
+    {% endwith %}
 
-<form method="POST" action="/cadastro_profissional">
+    <form method="POST" class="cartao">
+        <label>Nome Completo</label>
+        <input type="text" name="nome" required>
 
+        <label>Idade</label>
+        <input type="number" name="idade" required>
 
-   <label>Nome Completo</label><br>
-   <input type="text" name="nome" required><br><br>
+        <label>CPF</label>
+        <input type="text" name="cpf" maxlength="11" required>
 
+        <label>E-mail</label>
+        <input type="email" name="email" required>
 
-   <label>Idade</label><br>
-   <input type="number" name="idade" required><br><br>
+        <label>Especialidade</label>
+        <input type="text" name="especialidade" required>
 
+        <label>Registro Profissional (CRM)</label>
+        <input type="text" name="registro" maxlength="20" required>
 
-   <label>CPF</label><br>
-   <input type="text" name="cpf" maxlength="11" required><br><br>
+        <label>Código de Acesso Institucional</label>
+        <input type="text" name="codigo_acesso" required>
 
+        <label>Senha</label>
+        <input type="password" name="senha" required>
 
-   <label>E-mail</label><br>
-   <input type="email" name="email" required><br><br>
+        <label>Confirmar Senha</label>
+        <input type="password" name="confirmar_senha" required>
 
+        <button type="submit">Cadastrar</button>
+    </form>
 
-   <label>Registro Profissional</label><br>
-   <input type="text" name="registro" maxlength="6" required><br><br>
-
-
-   <label>Especialidade</label><br>
-   <input type="text" name="especialidade" required><br><br>
-
-   <label>Código de Acesso Institucional</label><br>
-   <input type="text" name="codigo_acesso" required><br><br>
-
-
-   <label>Localidade (Posto de Saúde)</label><br>
-   <input type="text" name="localidade" required><br><br>
-
-
-   <label>Senha</label><br>
-   <input type="password" name="senha" required><br><br>
-
-
-   <label>Confirmar Senha</label><br>
-   <input type="password" name="confirmar_senha" required><br><br>
-
-
-   <button type="submit">Cadastrar</button>
-
-
-</form>
-
-
-<br>
-
-
-<a href="/">Voltar</a>
-
+    <div style="margin-top:20px;">
+        <a href="/">← Voltar</a>
+    </div>
+</div>
 
 </body>
 </html>

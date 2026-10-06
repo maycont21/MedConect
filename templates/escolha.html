@@ -1,32 +1,35 @@
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
-<meta charset="UTF-8">
-<title>Cadastro</title>
-<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cadastro</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-
 <body>
 
-<h1>Quem vai criar a conta?</h1>
+<nav class="navbar">
+    <div class="marca">
+        <div class="marca-icone">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                <rect x="10" y="4" width="4" height="16" rx="1.5" fill="white"/>
+                <rect x="4" y="10" width="16" height="4" rx="1.5" fill="white"/>
+                <circle cx="12" cy="12" r="2.2" fill="#4CAF7D"/>
+            </svg>
+        </div>
+        <div class="marca-nome">Med<span>Connect</span></div>
+    </div>
+</nav>
 
-<br>
+<div class="form-container">
+    <h1 class="pagina-titulo">Quem vai criar a conta?</h1>
 
-<div class="grupo-botoes">
-    <a href="/cadastro_paciente">
-        <button>Sou Paciente</button>
-    </a>
-
-    <a href="/cadastro_profissional">
-        <button>Sou Profissional da Saúde</button>
-    </a>
+    <div class="grupo-botoes">
+        <a href="/cadastro_paciente" class="btn">Sou Paciente</a>
+        <a href="/cadastro_profissional" class="btn" style="background: var(--verde);">Sou Profissional da Saúde</a>
+        <a href="/" class="btn btn-secundario">Voltar</a>
+    </div>
 </div>
-
-<br>
-
-<a href="/">
-    <button>Voltar</button>
-</a>
 
 </body>
 </html>

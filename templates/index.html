@@ -1,24 +1,35 @@
 <!DOCTYPE html>
-<html>
-    <head>
-        <meta charset="UTF-8">
-        <title>MedConnect</title>
-        <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-    </head>
-    <body>
-        <img src="{{ url_for('static', filename='logo.svg') }}" alt="MedConnect" width="280">
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MedConnect</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
 
-        <p class="subtitulo">Sistema de agendamento de consultas</p>
-
-        <div class="grupo-botoes">
-            <a href="/login">
-                <button>Login</button>
-            </a>
-            <a href="/escolha">
-                <button>Criar Conta</button>
-            </a>
+<nav class="navbar">
+    <div class="marca">
+        <div class="marca-icone">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                <rect x="10" y="4" width="4" height="16" rx="1.5" fill="white"/>
+                <rect x="4" y="10" width="16" height="4" rx="1.5" fill="white"/>
+                <circle cx="12" cy="12" r="2.2" fill="#4CAF7D"/>
+            </svg>
         </div>
+        <div class="marca-nome">Med<span>Connect</span></div>
+    </div>
+</nav>
 
-    </body>
+<div class="conteudo" style="text-align:center; padding-top: 60px;">
+    <h1 class="pagina-titulo" style="font-size:2rem;">Sua consulta, mais perto de você.</h1>
+    <p class="pagina-subtexto">Agende sua consulta em poucos cliques e acompanhe sua posição na fila.</p>
 
+    <div class="grupo-botoes" style="max-width: 320px; margin: 30px auto 0;">
+        <a href="/login" class="btn">Entrar</a>
+        <a href="/escolha" class="btn btn-secundario">Criar Conta</a>
+    </div>
+</div>
+
+</body>
 </html>

@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, redirect, session, jsonify
+from flask import Flask, render_template, request, redirect, session, jsonify, flash
 import mysql.connector
 from models import Pessoa, Paciente, Profissional
 conexao = mysql.connector.connect(
@@ -38,9 +38,7 @@ def login():
         WHERE email = %s AND senha = %s
         """
 
-        valores = (email, senha)
-
-        cursor.execute(sql, valores)
+        cursor.execute(sql, (email, senha))
 
         usuario = cursor.fetchone()
 
@@ -64,11 +62,12 @@ def login():
                 cursor2.close()
 
                 return redirect("/painel_profissional")
+
         else:
-            return "E-mail ou senha inválidos."
+            flash("E-mail ou senha inválidos.", "erro")
+            return redirect("/login")
 
     return render_template("login.html")
-
 
 @app.route("/encerrar_expediente")
 def encerrar_expediente():
@@ -114,7 +113,8 @@ def cadastro_paciente():
         except mysql.connector.errors.IntegrityError:
             conexao.rollback()
             cursor.close()
-            return "Erro: CPF, e-mail ou cartão SUS já cadastrado no sistema."
+            flash("Erro: CPF, e-mail ou cartão SUS já cadastrado no sistema.", "erro")
+            return redirect(request.path)
 
     return render_template("cadastro_paciente.html")
       
@@ -338,9 +338,11 @@ def cadastro_profissional():
         senha = request.form["senha"]
         confirmar_senha = request.form["confirmar_senha"]
         if senha != confirmar_senha:
-            return "As senhas não são iguais"
+           flash("As senhas não são iguais.", "erro")
+           return redirect(request.path)
         if idade < 18:
-            return "Cadastro não permitido. O profissional deve ter 18 anos ou mais."
+            flash ("Cadastro não permitido. O profissional deve ter 18 anos ou mais.")
+            return redirect(request.path)
 
         especialidade = request.form["especialidade"]
         registro = request.form["registro"]
@@ -357,7 +359,8 @@ def cadastro_profissional():
         except mysql.connector.errors.IntegrityError:
             conexao.rollback()
             cursor.close()
-            return "Erro: CPF, e-mail ou CRM já cadastrado no sistema."
+            flash("Erro: CPF, e-mail ou CRM já cadastrado no sistema.")
+            return redirect(request.path)
 
     return render_template("cadastro_profissional.html")
 

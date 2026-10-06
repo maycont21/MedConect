@@ -1,35 +1,49 @@
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
-   <meta charset="UTF-8">
-   <title>Login</title>
-   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
 
+<nav class="navbar">
+    <div class="marca">
+        <div class="marca-icone">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                <rect x="10" y="4" width="4" height="16" rx="1.5" fill="white"/>
+                <rect x="4" y="10" width="16" height="4" rx="1.5" fill="white"/>
+                <circle cx="12" cy="12" r="2.2" fill="#4CAF7D"/>
+            </svg>
+        </div>
+        <div class="marca-nome">Med<span>Connect</span></div>
+    </div>
+</nav>
 
-<h1>Login</h1>
+<div class="form-container">
+    <h1 class="pagina-titulo">Login</h1>
 
+    {% with mensagens = get_flashed_messages(with_categories=true) %}
+        {% for categoria, mensagem in mensagens %}
+            <div class="banner banner-{{ categoria }}">{{ mensagem }}</div>
+        {% endfor %}
+    {% endwith %}
 
-<form method="POST">
+    <form method="POST" class="cartao">
+        <label>Email</label>
+        <input type="email" name="email" required>
 
-<label>Email</label><br>
-<input type="email" name="email" required><br><br>
+        <label>Senha</label>
+        <input type="password" name="senha" required>
 
+        <button type="submit">Entrar</button>
+    </form>
 
-<label>Senha</label><br>
-<input type="password" name="senha" required><br><br>
-   <button type="submit">Entrar</button>
-
-
-</form>
-
-
-<br>
-
-
-<a href="/">Voltar</a>
-
+    <div style="margin-top:20px;">
+        <a href="/">← Voltar</a>
+    </div>
+</div>
 
 </body>
 </html>
