@@ -1,49 +1,45 @@
-<!DOCTYPE html>
-<html lang="pt-br">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-</head>
-<body>
+{% extends "base_publico.html" %}
 
-<nav class="navbar">
-    <div class="marca">
+{% block titulo %}Login · MedConnect{% endblock %}
+
+{% block corpo %}
+<div class="login-split">
+
+    <div class="login-lado">
         <div class="marca-icone">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <svg width="38" height="38" viewBox="0 0 24 24" fill="none">
                 <rect x="10" y="4" width="4" height="16" rx="1.5" fill="white"/>
                 <rect x="4" y="10" width="16" height="4" rx="1.5" fill="white"/>
-                <circle cx="12" cy="12" r="2.2" fill="#4CAF7D"/>
+                <circle cx="12" cy="12" r="2.2" fill="#2E8B57"/>
             </svg>
         </div>
-        <div class="marca-nome">Med<span>Connect</span></div>
+        <h2>Med<span>Connect</span></h2>
+        <p>Juntos por uma saúde melhor</p>
     </div>
-</nav>
 
-<div class="form-container">
-    <h1 class="pagina-titulo">Login</h1>
+    <div class="login-form">
+        <div class="login-form-interno">
+            <h1>Bem-vindo de volta!</h1>
+            <p>Faça login para continuar</p>
 
-    {% with mensagens = get_flashed_messages(with_categories=true) %}
-        {% for categoria, mensagem in mensagens %}
-            <div class="banner banner-{{ categoria }}">{{ mensagem }}</div>
-        {% endfor %}
-    {% endwith %}
+            {% include '_flash.html' %}
 
-    <form method="POST" class="cartao">
-        <label>Email</label>
-        <input type="email" name="email" required>
+            <form method="POST" class="cartao">
+                <label>E-mail</label>
+                <input type="email" name="email" placeholder="Digite seu e-mail" required>
 
-        <label>Senha</label>
-        <input type="password" name="senha" required>
+                <label>Senha</label>
+                <input type="password" name="senha" placeholder="Digite sua senha" required>
 
-        <button type="submit">Entrar</button>
-    </form>
+                <button type="submit" class="btn-largo">Entrar</button>
+            </form>
 
-    <div style="margin-top:20px;">
-        <a href="/">← Voltar</a>
+            <p style="margin-top:20px; text-align:center;">
+                Não tem uma conta? <a href="/escolha"><strong>Criar conta</strong></a>
+            </p>
+            <p style="text-align:center; margin-top:4px;"><a href="/">← Voltar ao início</a></p>
+        </div>
     </div>
+
 </div>
-
-</body>
-</html>
+{% endblock %}

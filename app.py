@@ -118,11 +118,47 @@ def cadastro_paciente():
 
     return render_template("cadastro_paciente.html")
       
-
 @app.route("/painel_paciente")
 def painel_paciente():
-    return render_template("painel_paciente.html")
 
+    id_paciente = session.get("id_pessoa")
+
+    cursor = conexao.cursor(dictionary=True, buffered=True)
+
+    cursor.execute("""
+        SELECT
+            COALESCE(SUM(status = 'Agendada'), 0)   AS agendadas,
+            COALESCE(SUM(status = 'Finalizada'), 0) AS realizadas
+        FROM consultas
+        WHERE id_paciente = %s
+    """, (id_paciente,))
+    totais = cursor.fetchone()
+
+    cursor.execute("""
+        SELECT consultas.data_consulta, consultas.horario,
+               profissional.especialidade, pessoa.nome AS nome_profissional
+        FROM consultas
+        INNER JOIN profissional ON consultas.id_profissional = profissional.id
+        INNER JOIN pessoa ON profissional.id = pessoa.id
+        WHERE consultas.id_paciente = %s AND consultas.status = 'Agendada'
+        ORDER BY consultas.data_consulta, consultas.horario
+        LIMIT 3
+    """, (id_paciente,))
+    proximas = cursor.fetchall()
+
+    cursor.close()
+
+    for c in proximas:
+        c["data_br"] = c["data_consulta"].strftime("%d/%m/%Y")
+        segundos = int(c["horario"].total_seconds())
+        c["hora_curta"] = f"{segundos // 3600:02d}:{(segundos % 3600) // 60:02d}"
+
+    return render_template(
+        "painel_paciente.html",
+        proximas=proximas,
+        agendadas=int(totais["agendadas"]),
+        realizadas=int(totais["realizadas"])
+    )
 
 @app.route("/agendar", methods=["GET", "POST"])
 def agendar():
@@ -166,6 +202,8 @@ def agendar():
 
         conexao.commit()
         cursor.close()
+
+        flash("Consulta agendada com sucesso!", "sucesso")
 
         return redirect("/painel_paciente")
 

@@ -1,0 +1,5 @@
+{% with mensagens = get_flashed_messages(with_categories=true) %}
+    {% for categoria, mensagem in mensagens %}
+        <div class="banner banner-{{ categoria }}">{{ mensagem }}</div>
+    {% endfor %}
+{% endwith %}
