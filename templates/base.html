@@ -1,0 +1,82 @@
+{# Cria um item do menu lateral. O item fica "ativo" quando a URL atual é a dele. #}
+{% macro item(url, rotulo, icone, extra='') %}
+<a href="{{ url }}" class="nav-item {{ extra }} {% if request.path == url %}ativo{% endif %}">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">{{ icone|safe }}</svg>
+    <span>{{ rotulo }}</span>
+</a>
+{% endmacro %}
+
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block titulo %}MedConnect{% endblock %} · MedConnect</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="app">
+
+{% set perfil = session.get('escolha', 'Paciente') %}
+{% set nome_completo = session.get('nome', 'Usuário') %}
+{% set partes = nome_completo.split() %}
+
+<div class="app-shell">
+
+    <aside class="sidebar">
+        <div class="marca">
+            <div class="marca-icone">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                    <rect x="10" y="4" width="4" height="16" rx="1.5" fill="white"/>
+                    <rect x="4" y="10" width="16" height="4" rx="1.5" fill="white"/>
+                    <circle cx="12" cy="12" r="2.2" fill="#4CAF7D"/>
+                </svg>
+            </div>
+            <div class="marca-nome">Med<span>Connect</span></div>
+        </div>
+
+        <nav>
+            {% if perfil == 'Profissional' %}
+                {{ item('/painel_profissional', 'Início', '<path d="M3 11L12 3L21 11V20C21 20.55 20.55 21 20 21H4C3.45 21 3 20.55 3 20V11Z"/>') }}
+                {{ item('/consultas_agendadas', 'Consultas Agendadas', '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10H21M8 3V6M16 3V6"/>') }}
+                {{ item('/fila_pacientes', 'Pacientes na Fila', '<path d="M17 20V18C17 15.79 15.21 14 13 14H7C4.79 14 3 15.79 3 18V20"/><circle cx="10" cy="7" r="3.5"/>') }}
+                {{ item('/quantidade_fila', 'Quantidade na Fila', '<path d="M9 17V9M13 17V5M17 17V13"/>') }}
+            {% else %}
+                {{ item('/painel_paciente', 'Início', '<path d="M3 11L12 3L21 11V20C21 20.55 20.55 21 20 21H4C3.45 21 3 20.55 3 20V11Z"/>') }}
+                {{ item('/agendar', 'Agendar Consulta', '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10H21M8 3V6M16 3V6M9 15L11 17L15.5 12.5"/>') }}
+                {{ item('/consultas', 'Minhas Consultas', '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10H21M8 3V6M16 3V6M7.5 14H10M7.5 17H14"/>') }}
+                {{ item('/fila', 'Posição na Fila', '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12L15 14"/>') }}
+                {{ item('/postos', 'Postos de Saúde', '<path d="M12 21C12 21 5 14.5 5 9.5C5 6 8 3.5 12 3.5C16 3.5 19 6 19 9.5C19 14.5 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.3"/>') }}
+                {{ item('/profissionais', 'Profissionais', '<path d="M17 20V18C17 15.79 15.21 14 13 14H7C4.79 14 3 15.79 3 18V20"/><circle cx="10" cy="7" r="3.5"/><path d="M21 20V18C21 16.14 19.72 14.59 18 14.14M15 3.7C16.44 4.27 17.5 5.72 17.5 7.4C17.5 9.08 16.44 10.53 15 11.1"/>') }}
+            {% endif %}
+        </nav>
+
+        <div class="sidebar-fim">
+            {% if perfil == 'Profissional' %}
+                {{ item('/encerrar_expediente', 'Encerrar Expediente', '<circle cx="12" cy="12" r="9"/><path d="M12 7V12L15 14"/>', 'perigo') }}
+            {% endif %}
+            {{ item('/sair', 'Sair', '<path d="M9 21H5C3.9 21 3 20.1 3 19V5C3 3.9 3.9 3 5 3H9"/><path d="M16 17L21 12L16 7"/><path d="M21 12H9"/>') }}
+        </div>
+    </aside>
+
+    <div class="principal">
+        <header class="topbar">
+            <div class="topbar-titulo">{% block titulo_topo %}{{ self.titulo() }}{% endblock %}</div>
+            <div class="usuario">
+                <div class="usuario-nome">
+                    <strong>{{ nome_completo }}</strong>
+                    <span>{{ perfil }}</span>
+                </div>
+                <div class="usuario-avatar">{{ (partes[0][0] ~ (partes[-1][0] if partes|length > 1 else ''))|upper }}</div>
+            </div>
+        </header>
+
+        <main class="pagina">
+            {% include '_flash.html' %}
+            {% block conteudo %}{% endblock %}
+        </main>
+    </div>
+
+</div>
+
+</body>
+</html>
