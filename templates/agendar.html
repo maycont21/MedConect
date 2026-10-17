@@ -1,19 +1,16 @@
-<!DOCTYPE html>
-<html lang="pt-br">
+{% extends "base.html" %}
 
-<head>
-    <meta charset="UTF-8">
-    <title>Agendar Consulta</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-</head>
+{% block titulo %}Agendar Consulta{% endblock %}
 
-<body>
+{% block conteudo %}
 
-<h1>Agendar Consulta</h1>
+<h1 class="pagina-titulo">Agendar Consulta</h1>
+<p class="pagina-subtexto">Escolha a especialidade, o profissional e o melhor horário.</p>
 
-<form method="POST">
+<div style="max-width: 560px;">
+<form method="POST" class="cartao">
 
-    <label>Especialidade</label><br>
+    <label>1. Especialidade</label>
     <select id="especialidade" required>
         <option value="">-- Escolha --</option>
         {% for e in especialidades %}
@@ -21,37 +18,31 @@
         {% endfor %}
     </select>
 
-    <br><br>
-
-    <label>Profissional</label><br>
+    <label>2. Profissional</label>
     <select name="id_profissional" id="profissional" required>
         <option value="">-- Escolha a especialidade primeiro --</option>
     </select>
 
-    <br><br>
-
-    <label>Posto de Saúde</label><br>
+    <label>3. Posto de Saúde</label>
     <select name="id_posto" required>
         {% for posto in postos %}
         <option value="{{ posto.id }}">{{ posto.nome }}</option>
         {% endfor %}
     </select>
 
-    <br><br>
-
-    <label>Data da Consulta</label><br>
+    <label>4. Data da Consulta</label>
     <input type="date" name="data_consulta" required>
 
-    <br><br>
-
-    <label>Horário da Consulta</label><br>
+    <label>5. Horário da Consulta</label>
     <input type="time" name="horario" required>
 
-    <br><br>
-
-    <button type="submit">Agendar Consulta</button>
+    <div style="display:flex; gap:12px; margin-top:24px; flex-wrap:wrap;">
+        <button type="submit" style="margin-top:0;">Agendar Consulta</button>
+        <a href="/painel_paciente" class="btn btn-secundario">Voltar ao painel</a>
+    </div>
 
 </form>
+</div>
 
 <script>
 document.getElementById("especialidade").addEventListener("change", function () {
@@ -64,12 +55,17 @@ document.getElementById("especialidade").addEventListener("change", function () 
         return;
     }
 
-    fetch("/api/profissionais_por_especialidade?especialidade=" + especialidadeEscolhida)
+    fetch("/api/profissionais_por_especialidade?especialidade=" + encodeURIComponent(especialidadeEscolhida))
         .then(function (resposta) {
             return resposta.json();
         })
         .then(function (profissionais) {
             selectProfissional.innerHTML = "";
+
+            if (profissionais.length === 0) {
+                selectProfissional.innerHTML = "<option value=''>Nenhum profissional disponível</option>";
+                return;
+            }
 
             profissionais.forEach(function (prof) {
                 const opcao = document.createElement("option");
@@ -81,5 +77,4 @@ document.getElementById("especialidade").addEventListener("change", function () 
 });
 </script>
 
-</body>
-</html>
+{% endblock %}

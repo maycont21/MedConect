@@ -1,56 +1,73 @@
-<!DOCTYPE html>
-<html lang="pt-br">
+{% extends "base.html" %}
 
+{% block titulo %}Painel do Profissional{% endblock %}
 
-<head>
+{% block conteudo %}
 
+<h1 class="pagina-titulo">Olá, {{ session.get('nome', 'Profissional').split()[0] }}!</h1>
+<p class="pagina-subtexto">Confira o resumo do seu dia.</p>
 
-   <meta charset="UTF-8">
+<div class="stats-row">
+    <div class="stat-card">
+        <div class="stat-icone stat-verde">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2E8B57" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10H21M8 3V6M16 3V6"/></svg>
+        </div>
+        <div>
+            <div class="stat-valor">{{ agendadas }}</div>
+            <div class="stat-label">Consultas agendadas</div>
+        </div>
+    </div>
 
+    <div class="stat-card">
+        <div class="stat-icone stat-azul">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1E5F63" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M17 20V18C17 15.79 15.21 14 13 14H7C4.79 14 3 15.79 3 18V20"/><circle cx="10" cy="7" r="3.5"/></svg>
+        </div>
+        <div>
+            <div class="stat-valor">{{ na_fila }}</div>
+            <div class="stat-label">Pacientes aguardando</div>
+        </div>
+    </div>
 
-   <title>Painel do Profissional</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <div class="stat-card">
+        <div class="stat-icone stat-verde">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2E8B57" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17L4 12"/></svg>
+        </div>
+        <div>
+            <div class="stat-label">Situação</div>
+            {% if disponivel %}
+                <span class="badge badge-agendada">Disponível</span>
+            {% else %}
+                <span class="badge" style="background:#F0F0F0; color:#5C6B70;">Indisponível</span>
+            {% endif %}
+        </div>
+    </div>
+</div>
 
+<div class="secao-titulo">Ações rápidas</div>
+<div class="acoes-rapidas">
+    <a href="/consultas_agendadas" class="acao principal">Consultas Agendadas</a>
+    <a href="/fila_pacientes" class="acao">Pacientes na Fila</a>
+    <a href="/quantidade_fila" class="acao">Quantidade na Fila</a>
+</div>
 
-</head>
+<div class="secao-cabecalho">
+    <div class="secao-titulo">Próximos atendimentos</div>
+    <a href="/consultas_agendadas" class="secao-link">Ver todos</a>
+</div>
 
+{% for c in proximas %}
+<div class="lista-item">
+    <div class="lista-icone">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2E8B57" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M17 20V18C17 15.79 15.21 14 13 14H7C4.79 14 3 15.79 3 18V20"/><circle cx="10" cy="7" r="3.5"/></svg>
+    </div>
+    <div class="lista-info">
+        <strong>{{ c.nome_paciente }}</strong>
+        <span>{{ c.data_br }} · {{ c.hora_curta }}</span>
+    </div>
+    <div class="lista-fim"><span class="badge badge-agendada">Agendada</span></div>
+</div>
+{% else %}
+<div class="vazio">Nenhuma consulta agendada no momento.</div>
+{% endfor %}
 
-<body>
-
-
-   <h1>Painel do Profissional de Saúde</h1>
-
-
-   <p>Bem-vindo ao MedConnect.</p>
-
-
-   <br>
-
-   <div class="grupo-botoes">
-
-       <a href="/consultas_agendadas">
-           <button>Consultas Agendadas</button>
-       </a>
-
-       <a href="/fila_pacientes">
-           <button>Pacientes na Fila</button>
-       </a>
-
-       <a href="/quantidade_fila">
-           <button>Quantidade de Pacientes Aguardando</button>
-       </a>
-
-<a href="/sair">
-    <button>Sair</button>
-</a>
-       <a href="/encerrar_expediente">
-    <button>Encerrar Expediente</button>
-</a>
-
-   </div>
-
-
-</body>
-
-
-</html>
+{% endblock %}
