@@ -1,14 +1,9 @@
-<!DOCTYPE html>
-<html lang="pt-br">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cadastro do Profissional</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-</head>
-<body>
+{% extends "base_publico.html" %}
 
-<nav class="navbar">
+{% block titulo %}Cadastro do Profissional · MedConnect{% endblock %}
+
+{% block corpo %}
+<header class="publico-topo">
     <div class="marca">
         <div class="marca-icone">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
@@ -19,25 +14,23 @@
         </div>
         <div class="marca-nome">Med<span>Connect</span></div>
     </div>
-</nav>
+    <div class="lema"><a href="/escolha">← Voltar</a></div>
+</header>
 
 <div class="form-container">
     <h1 class="pagina-titulo">Cadastro do Profissional</h1>
+    <p class="pagina-subtexto">Preencha seus dados para criar a conta.</p>
 
-    {% with mensagens = get_flashed_messages(with_categories=true) %}
-        {% for categoria, mensagem in mensagens %}
-            <div class="banner banner-{{ categoria }}">{{ mensagem }}</div>
-        {% endfor %}
-    {% endwith %}
+    {% include '_flash.html' %}
 
     <form method="POST" class="cartao">
-        <label>Nome Completo</label>
+        <label>Nome completo</label>
         <input type="text" name="nome" required>
 
         <label>Idade</label>
         <input type="number" name="idade" required>
 
-        <label>CPF</label>
+        <label>CPF (somente números)</label>
         <input type="text" name="cpf" maxlength="11" required>
 
         <label>E-mail</label>
@@ -46,25 +39,19 @@
         <label>Especialidade</label>
         <input type="text" name="especialidade" required>
 
-        <label>Registro Profissional (CRM)</label>
+        <label>Registro profissional (CRM)</label>
         <input type="text" name="registro" maxlength="20" required>
 
-        <label>Código de Acesso Institucional</label>
+        <label>Código de acesso institucional</label>
         <input type="text" name="codigo_acesso" required>
 
         <label>Senha</label>
         <input type="password" name="senha" required>
 
-        <label>Confirmar Senha</label>
+        <label>Confirmar senha</label>
         <input type="password" name="confirmar_senha" required>
 
-        <button type="submit">Cadastrar</button>
+        <button type="submit" class="btn-largo">Cadastrar</button>
     </form>
-
-    <div style="margin-top:20px;">
-        <a href="/">← Voltar</a>
-    </div>
 </div>
-
-</body>
-</html>
+{% endblock %}

@@ -1,14 +1,9 @@
-<!DOCTYPE html>
-<html lang="pt-br">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cadastro</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-</head>
-<body>
+{% extends "base_publico.html" %}
 
-<nav class="navbar">
+{% block titulo %}Criar conta · MedConnect{% endblock %}
+
+{% block corpo %}
+<header class="publico-topo">
     <div class="marca">
         <div class="marca-icone">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
@@ -19,17 +14,29 @@
         </div>
         <div class="marca-nome">Med<span>Connect</span></div>
     </div>
-</nav>
+    <div class="lema"><a href="/">← Voltar ao início</a></div>
+</header>
 
 <div class="form-container">
     <h1 class="pagina-titulo">Quem vai criar a conta?</h1>
+    <p class="pagina-subtexto">Selecione o tipo de usuário para continuar.</p>
 
     <div class="grupo-botoes">
-        <a href="/cadastro_paciente" class="btn">Sou Paciente</a>
-        <a href="/cadastro_profissional" class="btn" style="background: var(--verde);">Sou Profissional da Saúde</a>
-        <a href="/" class="btn btn-secundario">Voltar</a>
+        <a href="/cadastro_paciente" class="card c-azul">
+            <div class="card-icone">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M17 20V18C17 15.79 15.21 14 13 14H7C4.79 14 3 15.79 3 18V20"/><circle cx="10" cy="7" r="3.5"/></svg>
+            </div>
+            <div class="card-titulo">Sou Paciente</div>
+            <div class="card-desc">Acesso para cidadãos que desejam agendar suas consultas.</div>
+        </a>
+
+        <a href="/cadastro_profissional" class="card c-verde">
+            <div class="card-icone">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="4" width="4" height="16" rx="1.5"/><rect x="4" y="10" width="16" height="4" rx="1.5"/></svg>
+            </div>
+            <div class="card-titulo">Sou Profissional da Saúde</div>
+            <div class="card-desc">Acesso para médicos e profissionais de saúde.</div>
+        </a>
     </div>
 </div>
-
-</body>
-</html>
+{% endblock %}

@@ -93,13 +93,15 @@ def cadastro_paciente():
     if request.method == "POST":
         nome = request.form["nome"]
         idade = request.form["idade"]
-        cpf = request.form["cpf"]
+        cpf = request.form["cpf"].replace(".", "").replace("-", "")
         email = request.form["email"]
         sus = request.form["sus"]
         senha = request.form["senha"]
         confirmar_senha = request.form["confirmar_senha"]
+
         if senha != confirmar_senha:
-            return "As senhas não são iguais"
+            flash("As senhas não são iguais.", "erro")
+            return redirect(request.path)
 
         cursor = conexao.cursor(buffered=True)
 
@@ -108,16 +110,16 @@ def cadastro_paciente():
             paciente.salvar(cursor)
             conexao.commit()
             cursor.close()
+            flash("Conta criada com sucesso! Faça login para continuar.", "sucesso")
             return redirect("/login")
 
         except mysql.connector.errors.IntegrityError:
             conexao.rollback()
             cursor.close()
-            flash("Erro: CPF, e-mail ou cartão SUS já cadastrado no sistema.", "erro")
+            flash("CPF, e-mail ou cartão SUS já cadastrado no sistema.", "erro")
             return redirect(request.path)
 
     return render_template("cadastro_paciente.html")
-      
 @app.route("/painel_paciente")
 def painel_paciente():
 
@@ -366,24 +368,27 @@ def profissionais_disponiveis():
 @app.route("/cadastro_profissional", methods=["GET", "POST"])
 def cadastro_profissional():
     if request.method == "POST":
-        codigo_acesso = request.form["codigo_acesso"]
-        if codigo_acesso != "saude2026":
-            return "Código de acesso inválido. Entre em contato com a secretaria de saúde."
+
+        if request.form["codigo_acesso"] != "saude2026":
+            flash("Código de acesso inválido. Procure a secretaria de saúde.", "erro")
+            return redirect(request.path)
+
         nome = request.form["nome"]
         idade = int(request.form["idade"])
-        cpf = request.form["cpf"]
+        cpf = request.form["cpf"].replace(".", "").replace("-", "")
         email = request.form["email"]
         senha = request.form["senha"]
         confirmar_senha = request.form["confirmar_senha"]
-        if senha != confirmar_senha:
-           flash("As senhas não são iguais.", "erro")
-           return redirect(request.path)
-        if idade < 18:
-            flash ("Cadastro não permitido. O profissional deve ter 18 anos ou mais.")
-            return redirect(request.path)
-
         especialidade = request.form["especialidade"]
         registro = request.form["registro"]
+
+        if senha != confirmar_senha:
+            flash("As senhas não são iguais.", "erro")
+            return redirect(request.path)
+
+        if idade < 18:
+            flash("O profissional deve ter 18 anos ou mais.", "erro")
+            return redirect(request.path)
 
         cursor = conexao.cursor(buffered=True)
 
@@ -392,16 +397,16 @@ def cadastro_profissional():
             profissional.salvar(cursor)
             conexao.commit()
             cursor.close()
+            flash("Conta criada com sucesso! Faça login para continuar.", "sucesso")
             return redirect("/login")
 
         except mysql.connector.errors.IntegrityError:
             conexao.rollback()
             cursor.close()
-            flash("Erro: CPF, e-mail ou CRM já cadastrado no sistema.")
+            flash("CPF, e-mail ou CRM já cadastrado no sistema.", "erro")
             return redirect(request.path)
 
     return render_template("cadastro_profissional.html")
-
 
 
 @app.route("/painel_profissional")
