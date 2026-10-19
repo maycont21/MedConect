@@ -1,48 +1,57 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
+{% extends "base.html" %}
 
-<head>
-    <meta charset="UTF-8">
-    <title>Fila de Pacientes</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-</head>
+{% block titulo %}Posição na Fila{% endblock %}
 
-<body>
+{% block conteudo %}
 
-    <h1>Fila de Pacientes</h1>
+<h1 class="pagina-titulo">Posição na Fila</h1>
 
-<p>Confira a ordem de atendimento dos pacientes.</p>
+{% if tem_consulta %}
 
-<hr>
+<p class="pagina-subtexto">Acompanhe a sua vez de atendimento.</p>
 
-<table border="1">
+<div class="stats-row">
+    <div class="stat-card">
+        <div class="stat-icone stat-verde">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2E8B57" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8H16M8 12H16M8 16H12"/></svg>
+        </div>
+        <div>
+            <div class="stat-valor">{{ minha_senha }}</div>
+            <div class="stat-label">Sua senha</div>
+        </div>
+    </div>
 
-   <tr>
-    <th>Senha</th>
-    <th>Paciente</th>
-    <th>Horário de Entrada</th>
-    <th>Atendido</th>
-</tr>
+    <div class="stat-card">
+        <div class="stat-icone stat-azul">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1E5F63" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M17 20V18C17 15.79 15.21 14 13 14H7C4.79 14 3 15.79 3 18V20"/><circle cx="10" cy="7" r="3.5"/></svg>
+        </div>
+        <div>
+            <div class="stat-valor">{{ pessoas_na_frente }}</div>
+            <div class="stat-label">Pessoas na sua frente</div>
+        </div>
+    </div>
 
-{% for paciente in fila %}
+    <div class="stat-card">
+        <div class="stat-icone stat-verde">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2E8B57" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12L15 14"/></svg>
+        </div>
+        <div>
+            <div class="stat-valor">{{ tempo_estimado }} min</div>
+            <div class="stat-label">Tempo estimado de espera</div>
+        </div>
+    </div>
+</div>
 
-<tr>
-    <td>{{ paciente.numero_senha }}</td>
-    <td>{{ paciente.nome }}</td>
-    <td>{{ paciente.horario_entrada }}</td>
-    <td>{{ "Sim" if paciente.atendido else "Não" }}</td>
-</tr>
+<p style="margin-top:18px; font-size:0.85rem;">O tempo é uma estimativa, calculada com 60 minutos por consulta.</p>
 
-{% endfor %}
-</table>
+{% else %}
 
-<br>
+<p class="pagina-subtexto">Você precisa ter uma consulta agendada para acompanhar a fila.</p>
+<div class="vazio">
+    Você ainda não possui uma consulta agendada.<br>
+    <a href="/agendar" class="btn" style="margin-top:16px;">Agendar Consulta</a>
+</div>
 
-<a href="/painel_profissional">
-    <button>Voltar ao Painel</button>
-</a>
-    
+{% endif %}
 
-</body>
-
-</html>
+{% endblock %}

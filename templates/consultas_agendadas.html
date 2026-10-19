@@ -1,20 +1,13 @@
-<!DOCTYPE html>
-<html lang="pt-br">
-<head>
-    <meta charset="UTF-8">
-    <title>Consultas Agendadas</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-</head>
-<body>
+{% extends "base.html" %}
 
-<h1>Consultas Agendadas</h1>
+{% block titulo %}Consultas Agendadas{% endblock %}
 
-<p>Confira as consultas agendadas dos pacientes.</p>
+{% block conteudo %}
 
-<hr>
+<h1 class="pagina-titulo">Consultas Agendadas</h1>
+<p class="pagina-subtexto">Confira e finalize os atendimentos dos seus pacientes.</p>
 
-<table border="1">
-
+<table>
     <tr>
         <th>Paciente</th>
         <th>Data</th>
@@ -23,31 +16,26 @@
         <th>Status</th>
         <th>Ação</th>
     </tr>
-
-    {% for consulta in consultas %}
-
+    {% for c in consultas %}
     <tr>
-        <td>{{ consulta.nome }}</td>
-        <td>{{ consulta.data_consulta }}</td>
-        <td>{{ consulta.horario }}</td>
-        <td>{{ consulta.especialidade }}</td>
-        <td>{{ consulta.status }}</td>
+        <td>{{ c.nome }}</td>
+        <td>{{ c.data_consulta.strftime('%d/%m/%Y') }}</td>
+        <td>{{ '%02d:%02d' % (c.horario.seconds // 3600, (c.horario.seconds % 3600) // 60) }}</td>
+        <td>{{ c.especialidade }}</td>
         <td>
-    <a href="/finalizar_atendimento/{{ consulta.id }}">
-        <button>Finalizar Atendimento</button>
-    </a>
-</td>
+            {% if c.status == 'Agendada' %}<span class="badge badge-agendada">Agendada</span>
+            {% elif c.status == 'Finalizada' %}<span class="badge badge-finalizada">Finalizada</span>
+            {% else %}<span class="badge badge-cancelada">Cancelada</span>{% endif %}
+        </td>
+        <td>
+            {% if c.status == 'Agendada' %}
+                <a href="/finalizar_atendimento/{{ c.id }}" class="btn btn-pequeno">Finalizar atendimento</a>
+            {% endif %}
+        </td>
     </tr>
-
+    {% else %}
+    <tr><td colspan="6">Nenhuma consulta agendada.</td></tr>
     {% endfor %}
-
 </table>
 
-<br>
-
-<a href="/painel_profissional">
-    <button>Voltar ao Painel</button>
-</a>
-
-</body>
-</html>
+{% endblock %}

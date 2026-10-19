@@ -1,46 +1,24 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
+{% extends "base.html" %}
 
-<head>
-    <meta charset="UTF-8">
-    <title>Postos de Saúde</title>
-        <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+{% block titulo %}Postos de Saúde{% endblock %}
 
-</head>
+{% block conteudo %}
 
-<body>
+<h1 class="pagina-titulo">Postos de Saúde</h1>
+<p class="pagina-subtexto">Confira as unidades de saúde disponíveis.</p>
 
-    <h1>Postos de Saúde</h1>
+{% for posto in postos %}
+<div class="lista-item">
+    <div class="lista-icone">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2E8B57" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21C12 21 5 14.5 5 9.5C5 6 8 3.5 12 3.5C16 3.5 19 6 19 9.5C19 14.5 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.3"/></svg>
+    </div>
+    <div class="lista-info">
+        <strong>{{ posto.nome }}</strong>
+        <span>{{ posto.endereco }}</span>
+    </div>
+</div>
+{% else %}
+<div class="vazio">Nenhum posto cadastrado.</div>
+{% endfor %}
 
-<p>Confira os postos de saúde disponíveis.</p>
-
-<hr>
-
-<table border="1">
-
-    <tr>
-        <th>Nome</th>
-        <th>Endereço</th>
-    </tr>
-
-    {% for posto in postos %}
-
-    <tr>
-        <td>{{ posto.nome }}</td>
-        <td>{{ posto.endereco }}</td>
-    </tr>
-
-    {% endfor %}
-
-</table>
-
-<br>
-
-<a href="/painel_paciente">
-    <button>Voltar ao Painel</button>
-</a>
-</body>
-
-</html>
-
-
+{% endblock %}

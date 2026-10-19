@@ -246,26 +246,36 @@ def profissionais_por_especialidade():
     cursor.close()
 
     return jsonify(profissionais)
-
 @app.route("/consultas")
 def consultas():
 
-    cursor = conexao.cursor(dictionary=True , buffered=True )
+    status = request.args.get("status", "Agendada")
+    if status not in ("Agendada", "Finalizada", "Cancelada"):
+        status = "Agendada"
+
+    cursor = conexao.cursor(dictionary=True, buffered=True)
 
     cursor.execute("""
-    SELECT id, data_consulta, horario, status
-    FROM consultas
-    WHERE id_paciente = %s
-""", (session.get("id_pessoa"),))
-
-    consultas = cursor.fetchall()
+        SELECT consultas.id, consultas.data_consulta, consultas.horario, consultas.status,
+               profissional.especialidade, pessoa.nome AS nome_profissional,
+               postos.nome AS nome_posto
+        FROM consultas
+        INNER JOIN profissional ON consultas.id_profissional = profissional.id
+        INNER JOIN pessoa ON profissional.id = pessoa.id
+        LEFT JOIN postos ON consultas.id_posto = postos.id
+        WHERE consultas.id_paciente = %s AND consultas.status = %s
+        ORDER BY consultas.data_consulta, consultas.horario
+    """, (session.get("id_pessoa"), status))
+    lista = cursor.fetchall()
 
     cursor.close()
 
-    return render_template(
-        "consultas.html",
-        consultas=consultas
-    )
+    for c in lista:
+        c["data_br"] = c["data_consulta"].strftime("%d/%m/%Y")
+        segundos = int(c["horario"].total_seconds())
+        c["hora_curta"] = f"{segundos // 3600:02d}:{(segundos % 3600) // 60:02d}"
+
+    return render_template("consultas.html", consultas=lista, aba=status)
 
 @app.route("/cancelar_consulta/<int:id_consulta>")
 def cancelar_consulta(id_consulta):
@@ -273,15 +283,19 @@ def cancelar_consulta(id_consulta):
     cursor = conexao.cursor(buffered=True)
 
     cursor.execute(
-        "UPDATE consultas SET status = 'Cancelada' WHERE id = %s",
-        (id_consulta,)
+        "UPDATE consultas SET status = 'Cancelada' WHERE id = %s AND id_paciente = %s",
+        (id_consulta, session.get("id_pessoa"))
     )
 
-    conexao.commit()
+    if cursor.rowcount == 1:
+        cursor.execute("DELETE FROM fila WHERE id_consulta = %s", (id_consulta,))
+        flash("Consulta cancelada com sucesso.", "sucesso")
 
+    conexao.commit()
     cursor.close()
 
     return redirect("/consultas")
+
 
 @app.route("/fila")
 def fila():
@@ -456,16 +470,18 @@ def finalizar_atendimento(id_consulta):
     cursor = conexao.cursor(buffered=True)
 
     cursor.execute(
-        "UPDATE consultas SET status = 'Finalizada' WHERE id = %s",
-        (id_consulta,)
+        "UPDATE consultas SET status = 'Finalizada' WHERE id = %s AND id_profissional = %s",
+        (id_consulta, session.get("id_pessoa"))
     )
 
-    conexao.commit()
+    if cursor.rowcount == 1:
+        cursor.execute("UPDATE fila SET atendido = 1 WHERE id_consulta = %s", (id_consulta,))
+        flash("Atendimento finalizado.", "sucesso")
 
+    conexao.commit()
     cursor.close()
 
     return redirect("/consultas_agendadas")
-
 
 @app.route("/fila_pacientes")
 def fila_pacientes():

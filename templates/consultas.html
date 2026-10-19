@@ -1,54 +1,39 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
+{% extends "base.html" %}
 
-<head>
-    <meta charset="UTF-8">
-    <title>Consultas do Paciente</title>
-     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-</head>
+{% block titulo %}Minhas Consultas{% endblock %}
 
-<body>
+{% block conteudo %}
 
-    <h1>Minhas Consultas</h1>
+<h1 class="pagina-titulo">Minhas Consultas</h1>
+<p class="pagina-subtexto">Acompanhe suas consultas agendadas, realizadas e canceladas.</p>
 
-    <p>Abaixo estão as consultas agendadas.</p>
+<div class="abas">
+    <a href="/consultas?status=Agendada" class="aba {% if aba == 'Agendada' %}ativa{% endif %}">Agendadas</a>
+    <a href="/consultas?status=Finalizada" class="aba {% if aba == 'Finalizada' %}ativa{% endif %}">Realizadas</a>
+    <a href="/consultas?status=Cancelada" class="aba {% if aba == 'Cancelada' %}ativa{% endif %}">Canceladas</a>
+</div>
 
-    <hr>
-
-    <table border="1">
-
-    <tr>
-    <th>Data</th>
-    <th>Horário</th>
-    <th>Status</th>
-    <th>Ação</th>
-</tr>
-
-{% for consulta in consultas %}
-
-<tr>
-    <td>{{ consulta.data_consulta }}</td>
-    <td>{{ consulta.horario }}</td>
-    <td>{{ consulta.status }}</td>
-    <td>
-        {% if consulta.status == "Agendada" %}
-        <a href="/cancelar_consulta/{{ consulta.id }}">
-            <button>Cancelar</button>
-        </a>
+{% for c in consultas %}
+<div class="lista-item">
+    <div class="lista-icone">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2E8B57" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10H21M8 3V6M16 3V6"/></svg>
+    </div>
+    <div class="lista-info">
+        <strong>{{ c.especialidade }} — {{ c.nome_profissional }}</strong>
+        <span>{{ c.data_br }} · {{ c.hora_curta }}{% if c.nome_posto %} · {{ c.nome_posto }}{% endif %}</span>
+    </div>
+    <div class="lista-fim">
+        {% if c.status == 'Agendada' %}
+            <a href="/cancelar_consulta/{{ c.id }}" class="btn btn-perigo btn-pequeno">Cancelar</a>
+        {% elif c.status == 'Finalizada' %}
+            <span class="badge badge-finalizada">Realizada</span>
+        {% else %}
+            <span class="badge badge-cancelada">Cancelada</span>
         {% endif %}
-    </td>
-</tr>
-
+    </div>
+</div>
+{% else %}
+<div class="vazio">Nenhuma consulta nesta aba.</div>
 {% endfor %}
 
-</table>
-
-<br>
-
-<a href="/painel_paciente">
-    <button>Voltar ao Painel</button>
-    </a>
-
-</body>
-
-</html>
+{% endblock %}

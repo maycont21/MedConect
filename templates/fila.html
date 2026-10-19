@@ -1,48 +1,27 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-    <meta charset="UTF-8">
-    <title>Fila de Atendimento</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-</head>
-<body>
+{% extends "base.html" %}
 
-    <h1>Fila de Atendimento</h1>
+{% block titulo %}Pacientes na Fila{% endblock %}
 
-    {% if tem_consulta %}
+{% block conteudo %}
 
-        <p>Confira sua posição na fila.</p>
+<h1 class="pagina-titulo">Pacientes na Fila</h1>
+<p class="pagina-subtexto">Ordem de atendimento dos pacientes que aguardam por você.</p>
 
-        <hr>
-
-        <table border="1">
-            <tr>
-                <th>Sua Senha</th>
-                <th>Pessoas na Frente</th>
-                <th>Tempo Estimado de Espera</th>
-            </tr>
-            <tr>
-                <td>{{ minha_senha }}</td>
-                <td>{{ pessoas_na_frente }}</td>
-                <td>{{ tempo_estimado }} minutos</td>
-            </tr>
-        </table>
-
+<table>
+    <tr>
+        <th>Senha</th>
+        <th>Paciente</th>
+        <th>Entrada na fila</th>
+    </tr>
+    {% for p in fila %}
+    <tr>
+        <td><strong>{{ p.numero_senha }}</strong></td>
+        <td>{{ p.nome }}</td>
+        <td>{% if p.horario_entrada %}{{ p.horario_entrada.strftime('%d/%m %H:%M') }}{% endif %}</td>
+    </tr>
     {% else %}
+    <tr><td colspan="3">Nenhum paciente aguardando.</td></tr>
+    {% endfor %}
+</table>
 
-        <p>Você ainda não possui uma consulta agendada. Agende uma consulta para acompanhar sua posição na fila.</p>
-
-        <a href="/agendar">
-            <button>Agendar Consulta</button>
-        </a>
-
-    {% endif %}
-
-    <br>
-
-    <a href="/painel_paciente">
-        <button>Voltar ao Painel</button>
-    </a>
-
-</body>
-</html>
+{% endblock %}

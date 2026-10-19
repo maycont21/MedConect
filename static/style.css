@@ -317,3 +317,12 @@ body:not([class]) > h1 { border-bottom: 3px solid var(--verde); padding-bottom: 
 @media (min-width: 901px) and (max-width: 1100px) {
   .grid-cards { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* ===== Abas e botões pequenos ===== */
+.abas { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+.aba { padding: 9px 18px; border-radius: 10px; background: var(--branco); color: var(--texto-suave); font-weight: 600; font-size: 0.9rem; border: 1.5px solid var(--borda); }
+.aba:hover { border-color: var(--verde); }
+.aba.ativa { background: var(--azul); color: var(--branco); border-color: var(--azul); }
+.btn-pequeno { padding: 8px 16px; font-size: 0.85rem; }
+.btn-perigo { background: var(--erro-fundo); color: var(--erro); border: 1.5px solid var(--erro-borda); }
+.btn-perigo:hover { background: var(--erro-fundo); color: var(--erro); opacity: 0.85; }
