@@ -5,7 +5,7 @@
 {% block conteudo %}
 
 <h1 class="pagina-titulo">Profissionais Disponíveis</h1>
-<p class="pagina-subtexto">Confira os profissionais de saúde disponíveis para atendimento.</p>
+<p class="pagina-subtexto">Confira os profissionais de saúde disponíveis e onde eles atendem.</p>
 
 {% for p in profissionais %}
 <div class="lista-item">
@@ -14,11 +14,11 @@
     </div>
     <div class="lista-info">
         <strong>{{ p.nome }}</strong>
-        <span>{{ p.especialidade }}</span>
+        <span>{{ p.especialidade }}{% if p.posto %} · {{ p.posto }}{% endif %}</span>
     </div>
 </div>
 {% else %}
-<div class="vazio">Nenhum profissional cadastrado.</div>
+<div class="vazio">Nenhum profissional disponível no momento.</div>
 {% endfor %}
 
 {% endblock %}

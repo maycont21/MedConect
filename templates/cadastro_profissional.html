@@ -42,6 +42,14 @@
         <label>Registro profissional (CRM)</label>
         <input type="text" name="registro" maxlength="20" required>
 
+        <label>Posto onde atende</label>
+        <select name="id_posto" required>
+            <option value="">-- Escolha o posto --</option>
+            {% for posto in postos %}
+            <option value="{{ posto.id }}">{{ posto.nome }}</option>
+            {% endfor %}
+        </select>
+
         <label>Código de acesso institucional</label>
         <input type="text" name="codigo_acesso" required>
 

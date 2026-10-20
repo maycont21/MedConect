@@ -36,20 +36,26 @@ class Paciente(Pessoa):
 
 
 class Profissional(Pessoa):
-    def __init__(self, nome, idade, cpf, email, senha, crm, especialidade):
+    def __init__(self, nome, idade, cpf, email, senha, crm, especialidade, id_posto):
         super().__init__(nome, idade, cpf, email, senha)
         self.crm = crm
         self.especialidade = especialidade
+        self.id_posto = id_posto
 
     def salvar(self, cursor):
         id_pessoa = self.salvar_pessoa(cursor, "Profissional")
 
         sql_profissional = """
-        INSERT INTO profissional (id, crm, especialidade)
-        VALUES (%s, %s, %s)
+        INSERT INTO profissional (id, crm, especialidade, id_posto)
+        VALUES (%s, %s, %s, %s)
         """
-        cursor.execute(sql_profissional, (id_pessoa, self.crm, self.especialidade))
+        cursor.execute(
+            sql_profissional,
+            (id_pessoa, self.crm, self.especialidade, self.id_posto)
+        )
 
         return id_pessoa
 
+    def descricao(self):
+        return f"Dr(a). {self.nome} — {self.especialidade} (CRM: {self.crm})"
    
