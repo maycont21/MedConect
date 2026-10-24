@@ -425,7 +425,53 @@ def cadastro_profissional():
 
 @app.route("/painel_profissional")
 def painel_profissional():
-    return render_template("painel_profissional.html")
+
+    id_profissional = session.get("id_pessoa")
+
+    cursor = conexao.cursor(dictionary=True, buffered=True)
+
+    cursor.execute("""
+        SELECT COALESCE(SUM(status = 'Agendada'), 0) AS agendadas
+        FROM consultas
+        WHERE id_profissional = %s
+    """, (id_profissional,))
+    agendadas = int(cursor.fetchone()["agendadas"])
+
+    cursor.execute(
+        "SELECT COUNT(*) AS total FROM fila WHERE id_profissional = %s AND atendido = 0",
+        (id_profissional,)
+    )
+    na_fila = cursor.fetchone()["total"]
+
+    cursor.execute("SELECT disponivel FROM profissional WHERE id = %s", (id_profissional,))
+    linha = cursor.fetchone()
+    disponivel = bool(linha["disponivel"]) if linha else False
+
+    cursor.execute("""
+        SELECT consultas.data_consulta, consultas.horario, pessoa.nome AS nome_paciente
+        FROM consultas
+        INNER JOIN paciente ON consultas.id_paciente = paciente.id
+        INNER JOIN pessoa ON paciente.id = pessoa.id
+        WHERE consultas.id_profissional = %s AND consultas.status = 'Agendada'
+        ORDER BY consultas.data_consulta, consultas.horario
+        LIMIT 5
+    """, (id_profissional,))
+    proximas = cursor.fetchall()
+
+    cursor.close()
+
+    for c in proximas:
+        c["data_br"] = c["data_consulta"].strftime("%d/%m/%Y")
+        segundos = int(c["horario"].total_seconds())
+        c["hora_curta"] = f"{segundos // 3600:02d}:{(segundos % 3600) // 60:02d}"
+
+    return render_template(
+        "painel_profissional.html",
+        agendadas=agendadas,
+        na_fila=na_fila,
+        disponivel=disponivel,
+        proximas=proximas
+    )
 
 
 @app.route("/consultas_agendadas")
@@ -442,23 +488,17 @@ def consultas_agendadas():
             profissional.especialidade,
             consultas.status
         FROM consultas
-        INNER JOIN paciente
-            ON consultas.id_paciente = paciente.id
-        INNER JOIN pessoa
-            ON paciente.id = pessoa.id
-        INNER JOIN profissional
-            ON consultas.id_profissional = profissional.id
+        INNER JOIN paciente ON consultas.id_paciente = paciente.id
+        INNER JOIN pessoa ON paciente.id = pessoa.id
+        INNER JOIN profissional ON consultas.id_profissional = profissional.id
         WHERE consultas.id_profissional = %s
+        ORDER BY consultas.data_consulta, consultas.horario
     """, (session.get("id_pessoa"),))
 
     consultas = cursor.fetchall()
-
     cursor.close()
 
-    return render_template(
-        "consultas_agendadas.html",
-        consultas=consultas
-    )
+    return render_template("consultas_agendadas.html", consultas=consultas)
 @app.route("/sair")
 def sair():
     session.clear()
@@ -505,13 +545,9 @@ def fila_pacientes():
     """, (id_profissional,))
 
     fila = cursor.fetchall()
-
     cursor.close()
 
-    return render_template(
-        "fila_pacientes.html",
-        fila=fila
-    )
+    return render_template("fila_pacientes.html", fila=fila)
 @app.route("/quantidade_fila")
 def quantidade_fila():
 
@@ -525,14 +561,9 @@ def quantidade_fila():
     )
 
     quantidade = cursor.fetchone()[0]
-
     cursor.close()
 
-    return render_template(
-        "quantidade_fila.html",
-        quantidade=quantidade
-    )
-
+    return render_template("quantidade_fila.html", quantidade=quantidade)
 
 if __name__=="__main__":
     app.run(debug=True)
