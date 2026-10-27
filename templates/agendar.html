@@ -5,27 +5,29 @@
 {% block conteudo %}
 
 <h1 class="pagina-titulo">Agendar Consulta</h1>
-<p class="pagina-subtexto">Escolha o posto, a especialidade e o melhor horário.</p>
+<p class="pagina-subtexto">Escolha a especialidade, o profissional e o melhor horário.</p>
 
 <div style="max-width: 560px;">
 <form method="POST" class="cartao">
 
-    <label>1. Posto de Saúde</label>
-    <select id="posto" required>
-        <option value="">-- Escolha o posto --</option>
-        {% for posto in postos %}
-        <option value="{{ posto.id }}">{{ posto.nome }}</option>
+    <label>1. Especialidade</label>
+    <select id="especialidade" required>
+        <option value="">-- Escolha --</option>
+        {% for e in especialidades %}
+        <option value="{{ e.especialidade }}">{{ e.especialidade }}</option>
         {% endfor %}
     </select>
 
-    <label>2. Especialidade</label>
-    <select id="especialidade" required>
-        <option value="">-- Escolha o posto primeiro --</option>
-    </select>
-
-    <label>3. Profissional</label>
+    <label>2. Profissional</label>
     <select name="id_profissional" id="profissional" required>
         <option value="">-- Escolha a especialidade primeiro --</option>
+    </select>
+
+    <label>3. Posto de Saúde</label>
+    <select name="id_posto" required>
+        {% for posto in postos %}
+        <option value="{{ posto.id }}">{{ posto.nome }}</option>
+        {% endfor %}
     </select>
 
     <label>4. Data da Consulta</label>
@@ -43,70 +45,33 @@
 </div>
 
 <script>
-var selPosto = document.getElementById("posto");
-var selEspecialidade = document.getElementById("especialidade");
-var selProfissional = document.getElementById("profissional");
+document.getElementById("especialidade").addEventListener("change", function () {
 
-function reiniciar(select, texto) {
-    select.innerHTML = "<option value=''>" + texto + "</option>";
-}
+    const especialidadeEscolhida = this.value;
+    const selectProfissional = document.getElementById("profissional");
 
-selPosto.addEventListener("change", function () {
-
-    reiniciar(selEspecialidade, "-- Escolha o posto primeiro --");
-    reiniciar(selProfissional, "-- Escolha a especialidade primeiro --");
-
-    if (this.value === "") {
+    if (especialidadeEscolhida === "") {
+        selectProfissional.innerHTML = "<option value=''>-- Escolha a especialidade primeiro --</option>";
         return;
     }
 
-    fetch("/api/especialidades_por_posto?posto=" + encodeURIComponent(this.value))
-        .then(function (resposta) {
-            return resposta.json();
-        })
-        .then(function (lista) {
-            if (lista.length === 0) {
-                reiniciar(selEspecialidade, "Nenhuma especialidade disponível neste posto");
-                return;
-            }
-
-            reiniciar(selEspecialidade, "-- Escolha --");
-
-            lista.forEach(function (item) {
-                var opcao = document.createElement("option");
-                opcao.value = item.especialidade;
-                opcao.textContent = item.especialidade;
-                selEspecialidade.appendChild(opcao);
-            });
-        });
-});
-
-selEspecialidade.addEventListener("change", function () {
-
-    reiniciar(selProfissional, "-- Escolha a especialidade primeiro --");
-
-    if (this.value === "") {
-        return;
-    }
-
-    fetch("/api/profissionais_por_especialidade?posto=" + encodeURIComponent(selPosto.value)
-          + "&especialidade=" + encodeURIComponent(this.value))
+    fetch("/api/profissionais_por_especialidade?especialidade=" + encodeURIComponent(especialidadeEscolhida))
         .then(function (resposta) {
             return resposta.json();
         })
         .then(function (profissionais) {
+            selectProfissional.innerHTML = "";
+
             if (profissionais.length === 0) {
-                reiniciar(selProfissional, "Nenhum profissional disponível");
+                selectProfissional.innerHTML = "<option value=''>Nenhum profissional disponível</option>";
                 return;
             }
 
-            selProfissional.innerHTML = "";
-
             profissionais.forEach(function (prof) {
-                var opcao = document.createElement("option");
+                const opcao = document.createElement("option");
                 opcao.value = prof.id;
                 opcao.textContent = prof.nome + " - " + prof.especialidade;
-                selProfissional.appendChild(opcao);
+                selectProfissional.appendChild(opcao);
             });
         });
 });
