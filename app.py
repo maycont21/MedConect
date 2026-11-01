@@ -1,6 +1,8 @@
 from flask import Flask, render_template, request, redirect, session, jsonify, flash
+from datetime import date, datetime
 import mysql.connector
 from models import Pessoa, Paciente, Profissional
+HORARIOS_ATENDIMENTO = ["08:00", "09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00"]
 conexao = mysql.connector.connect(
     host="localhost",
     user="root",
@@ -172,44 +174,54 @@ def agendar():
         id_posto = request.form["id_posto"]
         data_consulta = request.form["data_consulta"]
         horario = request.form["horario"]
-
         status = "Agendada"
+
+        if data_consulta < date.today().isoformat():
+            flash("Escolha uma data a partir de hoje.", "erro")
+            return redirect("/agendar")
+
+        if horario not in HORARIOS_ATENDIMENTO:
+            flash("Escolha um horário dentro do expediente (08h às 17h).", "erro")
+            return redirect("/agendar")
 
         cursor = conexao.cursor(buffered=True)
 
-       
-        sql = """
-        INSERT INTO consultas 
-        (id_paciente, id_profissional, id_posto, data_consulta, horario, status)
-        VALUES (%s, %s, %s, %s, %s, %s)
-        """
-        cursor.execute(sql, (id_paciente, id_profissional, id_posto, data_consulta, horario, status))
+        cursor.execute("""
+            SELECT COUNT(*) FROM consultas
+            WHERE id_profissional = %s AND data_consulta = %s
+              AND horario = %s AND status = 'Agendada'
+        """, (id_profissional, data_consulta, horario))
+
+        if cursor.fetchone()[0] > 0:
+            cursor.close()
+            flash("Esse horário acabou de ser ocupado. Escolha outro.", "erro")
+            return redirect("/agendar")
+
+        cursor.execute("""
+            INSERT INTO consultas
+            (id_paciente, id_profissional, id_posto, data_consulta, horario, status)
+            VALUES (%s, %s, %s, %s, %s, %s)
+        """, (id_paciente, id_profissional, id_posto, data_consulta, horario, status))
 
         id_consulta = cursor.lastrowid
 
-      
         cursor.execute(
-            "SELECT COUNT(*) FROM fila WHERE id_profissional = %s",
+            "SELECT COALESCE(MAX(numero_senha), 0) FROM fila WHERE id_profissional = %s",
             (id_profissional,)
         )
-        quantidade_atual = cursor.fetchone()[0]
-        numero_senha = quantidade_atual + 1
+        numero_senha = cursor.fetchone()[0] + 1
 
-        
-        sql_fila = """
-        INSERT INTO fila (id_paciente, id_profissional, id_consulta, numero_senha, atendido)
-        VALUES (%s, %s, %s, %s, 0)
-        """
-        cursor.execute(sql_fila, (id_paciente, id_profissional, id_consulta, numero_senha))
+        cursor.execute("""
+            INSERT INTO fila (id_paciente, id_profissional, id_consulta, numero_senha, atendido)
+            VALUES (%s, %s, %s, %s, 0)
+        """, (id_paciente, id_profissional, id_consulta, numero_senha))
 
         conexao.commit()
         cursor.close()
 
         flash("Consulta agendada com sucesso!", "sucesso")
-
         return redirect("/painel_paciente")
 
-    
     cursor = conexao.cursor(dictionary=True, buffered=True)
 
     cursor.execute("SELECT DISTINCT especialidade FROM profissional WHERE disponivel = 1")
@@ -220,11 +232,41 @@ def agendar():
 
     cursor.close()
 
-    return render_template(
-        "agendar.html",
-        especialidades=especialidades,
-        postos=postos
-    )
+    return render_template("agendar.html", especialidades=especialidades, postos=postos)
+
+@app.route("/api/horarios_disponiveis")
+def horarios_disponiveis():
+
+    id_profissional = request.args.get("profissional")
+    data = request.args.get("data")
+
+    if not id_profissional or not data:
+        return jsonify([])
+
+    if data < date.today().isoformat():
+        return jsonify([])
+
+    cursor = conexao.cursor(buffered=True)
+    cursor.execute("""
+        SELECT horario
+        FROM consultas
+        WHERE id_profissional = %s AND data_consulta = %s AND status = 'Agendada'
+    """, (id_profissional, data))
+
+    ocupados = []
+    for (horario,) in cursor.fetchall():
+        segundos = int(horario.total_seconds())
+        ocupados.append(f"{segundos // 3600:02d}:{(segundos % 3600) // 60:02d}")
+    cursor.close()
+
+    livres = [h for h in HORARIOS_ATENDIMENTO if h not in ocupados]
+
+    # Se a data for hoje, tira os horários que já passaram
+    if data == date.today().isoformat():
+        agora = datetime.now().strftime("%H:%M")
+        livres = [h for h in livres if h > agora]
+
+    return jsonify(livres)
       
     
     

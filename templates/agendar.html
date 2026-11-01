@@ -5,7 +5,7 @@
 {% block conteudo %}
 
 <h1 class="pagina-titulo">Agendar Consulta</h1>
-<p class="pagina-subtexto">Escolha a especialidade, o profissional e o melhor horário.</p>
+<p class="pagina-subtexto">Escolha a especialidade, o profissional e um horário disponível.</p>
 
 <div style="max-width: 560px;">
 <form method="POST" class="cartao">
@@ -31,10 +31,12 @@
     </select>
 
     <label>4. Data da Consulta</label>
-    <input type="date" name="data_consulta" required>
+    <input type="date" name="data_consulta" id="data" required>
 
-    <label>5. Horário da Consulta</label>
-    <input type="time" name="horario" required>
+    <label>5. Horário disponível</label>
+    <select name="horario" id="horario" required>
+        <option value="">-- Escolha o profissional e a data --</option>
+    </select>
 
     <div style="display:flex; gap:12px; margin-top:24px; flex-wrap:wrap;">
         <button type="submit" style="margin-top:0;">Agendar Consulta</button>
@@ -45,36 +47,86 @@
 </div>
 
 <script>
-document.getElementById("especialidade").addEventListener("change", function () {
+var selEspecialidade = document.getElementById("especialidade");
+var selProfissional = document.getElementById("profissional");
+var inputData = document.getElementById("data");
+var selHorario = document.getElementById("horario");
 
-    const especialidadeEscolhida = this.value;
-    const selectProfissional = document.getElementById("profissional");
+function reiniciar(select, texto) {
+    select.innerHTML = "<option value=''>" + texto + "</option>";
+}
 
-    if (especialidadeEscolhida === "") {
-        selectProfissional.innerHTML = "<option value=''>-- Escolha a especialidade primeiro --</option>";
+// Não deixa escolher datas que já passaram (usa a data local do computador)
+var hoje = new Date();
+var ano = hoje.getFullYear();
+var mes = String(hoje.getMonth() + 1).padStart(2, "0");
+var dia = String(hoje.getDate()).padStart(2, "0");
+inputData.min = ano + "-" + mes + "-" + dia;
+
+// Busca os horários livres do profissional na data escolhida
+function carregarHorarios() {
+
+    if (selProfissional.value === "" || inputData.value === "") {
+        reiniciar(selHorario, "-- Escolha o profissional e a data --");
         return;
     }
 
-    fetch("/api/profissionais_por_especialidade?especialidade=" + encodeURIComponent(especialidadeEscolhida))
+    fetch("/api/horarios_disponiveis?profissional=" + encodeURIComponent(selProfissional.value)
+          + "&data=" + encodeURIComponent(inputData.value))
+        .then(function (resposta) {
+            return resposta.json();
+        })
+        .then(function (horarios) {
+            if (horarios.length === 0) {
+                reiniciar(selHorario, "Sem horários livres nesta data");
+                return;
+            }
+
+            reiniciar(selHorario, "-- Escolha o horário --");
+
+            horarios.forEach(function (h) {
+                var opcao = document.createElement("option");
+                opcao.value = h;
+                opcao.textContent = h;
+                selHorario.appendChild(opcao);
+            });
+        });
+}
+
+selEspecialidade.addEventListener("change", function () {
+
+    reiniciar(selHorario, "-- Escolha o profissional e a data --");
+
+    if (this.value === "") {
+        reiniciar(selProfissional, "-- Escolha a especialidade primeiro --");
+        return;
+    }
+
+    fetch("/api/profissionais_por_especialidade?especialidade=" + encodeURIComponent(this.value))
         .then(function (resposta) {
             return resposta.json();
         })
         .then(function (profissionais) {
-            selectProfissional.innerHTML = "";
+            selProfissional.innerHTML = "";
 
             if (profissionais.length === 0) {
-                selectProfissional.innerHTML = "<option value=''>Nenhum profissional disponível</option>";
+                reiniciar(selProfissional, "Nenhum profissional disponível");
                 return;
             }
 
             profissionais.forEach(function (prof) {
-                const opcao = document.createElement("option");
+                var opcao = document.createElement("option");
                 opcao.value = prof.id;
                 opcao.textContent = prof.nome + " - " + prof.especialidade;
-                selectProfissional.appendChild(opcao);
+                selProfissional.appendChild(opcao);
             });
+
+            carregarHorarios();
         });
 });
+
+selProfissional.addEventListener("change", carregarHorarios);
+inputData.addEventListener("change", carregarHorarios);
 </script>
 
 {% endblock %}
