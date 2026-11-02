@@ -3,6 +3,10 @@ from datetime import date, datetime
 import mysql.connector
 from models import Pessoa, Paciente, Profissional
 HORARIOS_ATENDIMENTO = ["08:00", "09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00"]
+
+# Uma consulta "Agendada" vira "Expirada" quando passam estes minutos do horário marcado
+MINUTOS_TOLERANCIA = 60
+
 conexao = mysql.connector.connect(
     host="localhost",
     user="root",
@@ -15,6 +19,31 @@ if conexao.is_connected():
 
 app=Flask(__name__)
 app.secret_key = "medconnect_chave_secreta_123"
+
+@app.before_request
+def expirar_consultas_vencidas():
+
+    if request.endpoint == "static":
+        return
+
+    cursor = conexao.cursor(buffered=True)
+
+    cursor.execute("""
+        UPDATE consultas
+        SET status = 'Expirada'
+        WHERE status = 'Agendada'
+        AND TIMESTAMP(data_consulta, horario) < NOW() - INTERVAL %s MINUTE
+    """, (MINUTOS_TOLERANCIA,))
+
+    cursor.execute("""
+        UPDATE fila
+        INNER JOIN consultas ON fila.id_consulta = consultas.id
+        SET fila.atendido = 1
+        WHERE consultas.status = 'Expirada' AND fila.atendido = 0
+    """)
+
+    conexao.commit()
+    cursor.close()
 
 @app.route("/")
 def inicio():
@@ -122,6 +151,7 @@ def cadastro_paciente():
             return redirect(request.path)
 
     return render_template("cadastro_paciente.html")
+
 @app.route("/painel_paciente")
 def painel_paciente():
 
@@ -288,11 +318,12 @@ def profissionais_por_especialidade():
     cursor.close()
 
     return jsonify(profissionais)
+
 @app.route("/consultas")
 def consultas():
 
     status = request.args.get("status", "Agendada")
-    if status not in ("Agendada", "Finalizada", "Cancelada"):
+    if status not in ("Agendada", "Finalizada", "Cancelada", "Expirada"):
         status = "Agendada"
 
     cursor = conexao.cursor(dictionary=True, buffered=True)

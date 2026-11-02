@@ -326,3 +326,6 @@ body:not([class]) > h1 { border-bottom: 3px solid var(--verde); padding-bottom: 
 .btn-pequeno { padding: 8px 16px; font-size: 0.85rem; }
 .btn-perigo { background: var(--erro-fundo); color: var(--erro); border: 1.5px solid var(--erro-borda); }
 .btn-perigo:hover { background: var(--erro-fundo); color: var(--erro); opacity: 0.85; }
+
+
+.badge-expirada { background: #F0F0F0; color: var(--texto-suave); }

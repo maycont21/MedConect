@@ -5,12 +5,13 @@
 {% block conteudo %}
 
 <h1 class="pagina-titulo">Minhas Consultas</h1>
-<p class="pagina-subtexto">Acompanhe suas consultas agendadas, realizadas e canceladas.</p>
+<p class="pagina-subtexto">Acompanhe suas consultas agendadas, realizadas, canceladas e expiradas.</p>
 
 <div class="abas">
     <a href="/consultas?status=Agendada" class="aba {% if aba == 'Agendada' %}ativa{% endif %}">Agendadas</a>
     <a href="/consultas?status=Finalizada" class="aba {% if aba == 'Finalizada' %}ativa{% endif %}">Realizadas</a>
     <a href="/consultas?status=Cancelada" class="aba {% if aba == 'Cancelada' %}ativa{% endif %}">Canceladas</a>
+    <a href="/consultas?status=Expirada" class="aba {% if aba == 'Expirada' %}ativa{% endif %}">Expiradas</a>
 </div>
 
 {% for c in consultas %}
@@ -27,6 +28,8 @@
             <a href="/cancelar_consulta/{{ c.id }}" class="btn btn-perigo btn-pequeno">Cancelar</a>
         {% elif c.status == 'Finalizada' %}
             <span class="badge badge-finalizada">Realizada</span>
+        {% elif c.status == 'Expirada' %}
+            <span class="badge badge-expirada">Expirada</span>
         {% else %}
             <span class="badge badge-cancelada">Cancelada</span>
         {% endif %}

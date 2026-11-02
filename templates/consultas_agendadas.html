@@ -25,6 +25,7 @@
         <td>
             {% if c.status == 'Agendada' %}<span class="badge badge-agendada">Agendada</span>
             {% elif c.status == 'Finalizada' %}<span class="badge badge-finalizada">Finalizada</span>
+            {% elif c.status == 'Expirada' %}<span class="badge badge-expirada">Expirada</span>
             {% else %}<span class="badge badge-cancelada">Cancelada</span>{% endif %}
         </td>
         <td>
