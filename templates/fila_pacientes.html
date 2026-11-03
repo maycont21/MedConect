@@ -5,22 +5,24 @@
 {% block conteudo %}
 
 <h1 class="pagina-titulo">Pacientes na Fila</h1>
-<p class="pagina-subtexto">Ordem de atendimento dos pacientes que aguardam por você.</p>
+<p class="pagina-subtexto">Ordem de atendimento, pela data e horário de cada consulta.</p>
 
 <table>
     <tr>
-        <th>Senha</th>
+        <th>Data</th>
+        <th>Horário</th>
         <th>Paciente</th>
-        <th>Entrada na fila</th>
+        <th>Senha</th>
     </tr>
     {% for p in fila %}
     <tr>
-        <td><strong>{{ p.numero_senha }}</strong></td>
+        <td>{{ p.data_consulta.strftime('%d/%m/%Y') }}</td>
+        <td>{{ '%02d:%02d' % (p.horario.seconds // 3600, (p.horario.seconds % 3600) // 60) }}</td>
         <td>{{ p.nome }}</td>
-        <td>{% if p.horario_entrada %}{{ p.horario_entrada.strftime('%d/%m %H:%M') }}{% endif %}</td>
+        <td><strong>{{ p.numero_senha }}</strong></td>
     </tr>
     {% else %}
-    <tr><td colspan="3">Nenhum paciente aguardando.</td></tr>
+    <tr><td colspan="4">Nenhum paciente aguardando.</td></tr>
     {% endfor %}
 </table>
 

@@ -377,11 +377,17 @@ def fila():
 
     cursor = conexao.cursor(dictionary=True, buffered=True)
 
+    # A consulta mais próxima do paciente que ainda está na fila
     cursor.execute("""
-        SELECT numero_senha, id_profissional
+        SELECT
+            fila.numero_senha,
+            fila.id_profissional,
+            consultas.data_consulta,
+            consultas.horario
         FROM fila
-        WHERE id_paciente = %s AND atendido = 0
-        ORDER BY id DESC
+        INNER JOIN consultas ON fila.id_consulta = consultas.id
+        WHERE fila.id_paciente = %s AND fila.atendido = 0
+        ORDER BY consultas.data_consulta, consultas.horario
         LIMIT 1
     """, (id_paciente,))
 
@@ -391,27 +397,32 @@ def fila():
         cursor.close()
         return render_template("fila.html", tem_consulta=False)
 
+    # Quantas pessoas do mesmo médico, no mesmo dia, têm horário anterior ao meu
     cursor.execute("""
         SELECT COUNT(*) AS quantidade
         FROM fila
-        WHERE id_profissional = %s
-        AND atendido = 0
-        AND numero_senha < %s
-    """, (minha_fila["id_profissional"], minha_fila["numero_senha"]))
+        INNER JOIN consultas ON fila.id_consulta = consultas.id
+        WHERE fila.id_profissional = %s
+        AND fila.atendido = 0
+        AND consultas.data_consulta = %s
+        AND consultas.horario < %s
+    """, (minha_fila["id_profissional"], minha_fila["data_consulta"], minha_fila["horario"]))
 
     pessoas_na_frente = cursor.fetchone()["quantidade"]
-
-    tempo_estimado = pessoas_na_frente * 60
-
     cursor.close()
+
+    segundos = int(minha_fila["horario"].total_seconds())
 
     return render_template(
         "fila.html",
         tem_consulta=True,
         minha_senha=minha_fila["numero_senha"],
         pessoas_na_frente=pessoas_na_frente,
-        tempo_estimado=tempo_estimado
+        tempo_estimado=pessoas_na_frente * 60,
+        data_br=minha_fila["data_consulta"].strftime("%d/%m/%Y"),
+        hora_curta=f"{segundos // 3600:02d}:{(segundos % 3600) // 60:02d}"
     )
+
 @app.route("/postos")
 def postos():
 
@@ -607,20 +618,23 @@ def fila_pacientes():
         SELECT
             fila.numero_senha,
             pessoa.nome,
-            fila.horario_entrada,
-            fila.atendido
+            consultas.data_consulta,
+            consultas.horario
         FROM fila
+        INNER JOIN consultas ON fila.id_consulta = consultas.id
         INNER JOIN paciente ON fila.id_paciente = paciente.id
         INNER JOIN pessoa ON paciente.id = pessoa.id
         WHERE fila.id_profissional = %s
         AND fila.atendido = 0
-        ORDER BY fila.numero_senha
+        ORDER BY consultas.data_consulta, consultas.horario
     """, (id_profissional,))
 
     fila = cursor.fetchall()
     cursor.close()
 
     return render_template("fila_pacientes.html", fila=fila)
+
+
 @app.route("/quantidade_fila")
 def quantidade_fila():
 
