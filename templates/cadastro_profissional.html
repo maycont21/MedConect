@@ -42,6 +42,15 @@
         <label>Registro profissional (CRM)</label>
         <input type="text" name="registro" maxlength="20" required>
 
+        <label>Postos onde atende</label>
+        {% for posto in postos %}
+        <label class="opcao-check">
+            <input type="checkbox" name="postos" value="{{ posto.id }}">
+            {{ posto.nome }} <span>({{ posto.dias_texto }})</span>
+        </label>
+        {% endfor %}
+        <p style="font-size:0.8rem; margin:8px 0 0;">Marque todos os postos da sua região. Postos que funcionam no mesmo dia da semana não podem ser marcados juntos.</p>
+
         <label>Código de acesso institucional</label>
         <input type="text" name="codigo_acesso" required>
 

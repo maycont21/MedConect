@@ -329,3 +329,8 @@ body:not([class]) > h1 { border-bottom: 3px solid var(--verde); padding-bottom: 
 
 
 .badge-expirada { background: #F0F0F0; color: var(--texto-suave); }
+
+/* ===== Caixas de marcar (postos do profissional) ===== */
+.opcao-check { display: flex; align-items: center; gap: 10px; font-weight: 500; margin: 10px 0 0; }
+.opcao-check input { width: 18px; height: 18px; padding: 0; margin: 0; }
+.opcao-check span { color: var(--texto-suave); font-size: 0.85rem; }

@@ -5,7 +5,7 @@
 {% block conteudo %}
 
 <h1 class="pagina-titulo">Agendar Consulta</h1>
-<p class="pagina-subtexto">Escolha a especialidade, o profissional e um horário disponível.</p>
+<p class="pagina-subtexto">Escolha a especialidade, o profissional, o posto e um horário disponível.</p>
 
 <div style="max-width: 560px;">
 <form method="POST" class="cartao">
@@ -24,10 +24,8 @@
     </select>
 
     <label>3. Posto de Saúde</label>
-    <select name="id_posto" required>
-        {% for posto in postos %}
-        <option value="{{ posto.id }}">{{ posto.nome }}</option>
-        {% endfor %}
+    <select name="id_posto" id="posto" required>
+        <option value="">-- Escolha o profissional primeiro --</option>
     </select>
 
     <label>4. Data da Consulta</label>
@@ -35,7 +33,7 @@
 
     <label>5. Horário disponível</label>
     <select name="horario" id="horario" required>
-        <option value="">-- Escolha o profissional e a data --</option>
+        <option value="">-- Escolha o posto e a data --</option>
     </select>
 
     <div style="display:flex; gap:12px; margin-top:24px; flex-wrap:wrap;">
@@ -49,6 +47,7 @@
 <script>
 var selEspecialidade = document.getElementById("especialidade");
 var selProfissional = document.getElementById("profissional");
+var selPosto = document.getElementById("posto");
 var inputData = document.getElementById("data");
 var selHorario = document.getElementById("horario");
 
@@ -63,15 +62,28 @@ var mes = String(hoje.getMonth() + 1).padStart(2, "0");
 var dia = String(hoje.getDate()).padStart(2, "0");
 inputData.min = ano + "-" + mes + "-" + dia;
 
-// Busca os horários livres do profissional na data escolhida
+// Busca os horários livres, se a data cair em um dia de atendimento do posto
 function carregarHorarios() {
 
-    if (selProfissional.value === "" || inputData.value === "") {
-        reiniciar(selHorario, "-- Escolha o profissional e a data --");
+    if (selProfissional.value === "" || selPosto.value === "" || inputData.value === "") {
+        reiniciar(selHorario, "-- Escolha o posto e a data --");
+        return;
+    }
+
+    var opcaoPosto = selPosto.options[selPosto.selectedIndex];
+    var diasDoPosto = JSON.parse(opcaoPosto.dataset.dias);
+
+    // O JavaScript conta domingo = 0; o sistema conta segunda = 0
+    var diaJS = new Date(inputData.value + "T00:00:00").getDay();
+    var diaSistema = (diaJS + 6) % 7;
+
+    if (diasDoPosto.indexOf(diaSistema) === -1) {
+        reiniciar(selHorario, "Neste posto o atendimento é: " + opcaoPosto.dataset.textoDias);
         return;
     }
 
     fetch("/api/horarios_disponiveis?profissional=" + encodeURIComponent(selProfissional.value)
+          + "&posto=" + encodeURIComponent(selPosto.value)
           + "&data=" + encodeURIComponent(inputData.value))
         .then(function (resposta) {
             return resposta.json();
@@ -93,9 +105,45 @@ function carregarHorarios() {
         });
 }
 
+// Busca os postos onde o profissional atende
+function carregarPostos() {
+
+    reiniciar(selHorario, "-- Escolha o posto e a data --");
+
+    if (selProfissional.value === "") {
+        reiniciar(selPosto, "-- Escolha o profissional primeiro --");
+        return;
+    }
+
+    fetch("/api/postos_do_profissional?profissional=" + encodeURIComponent(selProfissional.value))
+        .then(function (resposta) {
+            return resposta.json();
+        })
+        .then(function (postos) {
+            selPosto.innerHTML = "";
+
+            if (postos.length === 0) {
+                reiniciar(selPosto, "Este profissional não tem postos cadastrados");
+                return;
+            }
+
+            postos.forEach(function (p) {
+                var opcao = document.createElement("option");
+                opcao.value = p.id;
+                opcao.textContent = p.nome + " (" + p.dias_texto + ")";
+                opcao.dataset.dias = JSON.stringify(p.dias);
+                opcao.dataset.textoDias = p.dias_texto;
+                selPosto.appendChild(opcao);
+            });
+
+            carregarHorarios();
+        });
+}
+
 selEspecialidade.addEventListener("change", function () {
 
-    reiniciar(selHorario, "-- Escolha o profissional e a data --");
+    reiniciar(selPosto, "-- Escolha o profissional primeiro --");
+    reiniciar(selHorario, "-- Escolha o posto e a data --");
 
     if (this.value === "") {
         reiniciar(selProfissional, "-- Escolha a especialidade primeiro --");
@@ -121,11 +169,12 @@ selEspecialidade.addEventListener("change", function () {
                 selProfissional.appendChild(opcao);
             });
 
-            carregarHorarios();
+            carregarPostos();
         });
 });
 
-selProfissional.addEventListener("change", carregarHorarios);
+selProfissional.addEventListener("change", carregarPostos);
+selPosto.addEventListener("change", carregarHorarios);
 inputData.addEventListener("change", carregarHorarios);
 </script>
 

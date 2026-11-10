@@ -7,6 +7,8 @@ HORARIOS_ATENDIMENTO = ["08:00", "09:00", "10:00", "11:00", "12:00", "13:00", "1
 # Uma consulta "Agendada" vira "Expirada" quando passam estes minutos do horário marcado
 MINUTOS_TOLERANCIA = 60
 
+DIAS_SEMANA = ["segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado", "domingo"]
+
 conexao = mysql.connector.connect(
     host="localhost",
     user="root",
@@ -52,6 +54,30 @@ def inicio():
 @app.route("/escolha")
 def escolha():
     return render_template("escolha.html")
+
+def texto_dos_dias(numeros):
+    nomes = [DIAS_SEMANA[n] for n in sorted(numeros)]
+    if len(nomes) <= 2:
+        return " e ".join(nomes)
+    return ", ".join(nomes[:-1]) + " e " + nomes[-1]
+
+
+def listar_postos_com_dias():
+    cursor = conexao.cursor(dictionary=True, buffered=True)
+    cursor.execute("SELECT id, nome, endereco FROM postos ORDER BY nome")
+    postos = cursor.fetchall()
+
+    for p in postos:
+        cursor.execute(
+            "SELECT dia_semana FROM posto_dias WHERE id_posto = %s ORDER BY dia_semana",
+            (p["id"],)
+        )
+        p["dias"] = [linha["dia_semana"] for linha in cursor.fetchall()]
+        p["dias_texto"] = texto_dos_dias(p["dias"]) if p["dias"] else "dias não definidos"
+
+    cursor.close()
+    return postos
+
 
 
 @app.route("/login", methods=["GET", "POST"])
@@ -216,6 +242,28 @@ def agendar():
 
         cursor = conexao.cursor(buffered=True)
 
+        # O profissional precisa atender no posto escolhido
+        cursor.execute(
+            "SELECT COUNT(*) FROM profissional_posto WHERE id_profissional = %s AND id_posto = %s",
+            (id_profissional, id_posto)
+        )
+        if cursor.fetchone()[0] == 0:
+            cursor.close()
+            flash("Este profissional não atende no posto escolhido.", "erro")
+            return redirect("/agendar")
+
+        # O posto precisa funcionar no dia da semana escolhido
+        dia_semana = date.fromisoformat(data_consulta).weekday()
+        cursor.execute(
+            "SELECT COUNT(*) FROM posto_dias WHERE id_posto = %s AND dia_semana = %s",
+            (id_posto, dia_semana)
+        )
+        if cursor.fetchone()[0] == 0:
+            cursor.close()
+            flash("Este posto não atende no dia da semana escolhido.", "erro")
+            return redirect("/agendar")
+
+        # O horário precisa estar livre
         cursor.execute("""
             SELECT COUNT(*) FROM consultas
             WHERE id_profissional = %s AND data_consulta = %s
@@ -253,16 +301,11 @@ def agendar():
         return redirect("/painel_paciente")
 
     cursor = conexao.cursor(dictionary=True, buffered=True)
-
     cursor.execute("SELECT DISTINCT especialidade FROM profissional WHERE disponivel = 1")
     especialidades = cursor.fetchall()
-
-    cursor.execute("SELECT id, nome FROM postos")
-    postos = cursor.fetchall()
-
     cursor.close()
 
-    return render_template("agendar.html", especialidades=especialidades, postos=postos)
+    return render_template("agendar.html", especialidades=especialidades)
 
 @app.route("/api/horarios_disponiveis")
 def horarios_disponiveis():
@@ -318,6 +361,85 @@ def profissionais_por_especialidade():
     cursor.close()
 
     return jsonify(profissionais)
+
+
+@app.route("/api/postos_do_profissional")
+def postos_do_profissional():
+
+    id_profissional = request.args.get("profissional")
+
+    cursor = conexao.cursor(dictionary=True, buffered=True)
+    cursor.execute("""
+        SELECT postos.id, postos.nome
+        FROM profissional_posto
+        INNER JOIN postos ON profissional_posto.id_posto = postos.id
+        WHERE profissional_posto.id_profissional = %s
+        ORDER BY postos.nome
+    """, (id_profissional,))
+    postos = cursor.fetchall()
+
+    for p in postos:
+        cursor.execute(
+            "SELECT dia_semana FROM posto_dias WHERE id_posto = %s ORDER BY dia_semana",
+            (p["id"],)
+        )
+        p["dias"] = [linha["dia_semana"] for linha in cursor.fetchall()]
+        p["dias_texto"] = texto_dos_dias(p["dias"])
+
+    cursor.close()
+    return jsonify(postos)
+
+
+
+@app.route("/api/horarios_disponiveis")
+def horarios_disponiveis():
+
+    id_profissional = request.args.get("profissional")
+    id_posto = request.args.get("posto")
+    data = request.args.get("data")
+
+    if not id_profissional or not id_posto or not data:
+        return jsonify([])
+
+    try:
+        dia_semana = date.fromisoformat(data).weekday()
+    except ValueError:
+        return jsonify([])
+
+    if data < date.today().isoformat():
+        return jsonify([])
+
+    cursor = conexao.cursor(buffered=True)
+
+    # O posto precisa funcionar neste dia da semana
+    cursor.execute(
+        "SELECT COUNT(*) FROM posto_dias WHERE id_posto = %s AND dia_semana = %s",
+        (id_posto, dia_semana)
+    )
+    if cursor.fetchone()[0] == 0:
+        cursor.close()
+        return jsonify([])
+
+    cursor.execute("""
+        SELECT horario
+        FROM consultas
+        WHERE id_profissional = %s AND data_consulta = %s AND status = 'Agendada'
+    """, (id_profissional, data))
+
+    ocupados = []
+    for (horario,) in cursor.fetchall():
+        segundos = int(horario.total_seconds())
+        ocupados.append(f"{segundos // 3600:02d}:{(segundos % 3600) // 60:02d}")
+    cursor.close()
+
+    livres = [h for h in HORARIOS_ATENDIMENTO if h not in ocupados]
+
+    # Se a data for hoje, tira os horários que já passaram
+    if data == date.today().isoformat():
+        agora = datetime.now().strftime("%H:%M")
+        livres = [h for h in livres if h > agora]
+
+    return jsonify(livres)
 
 @app.route("/consultas")
 def consultas():
@@ -425,22 +547,7 @@ def fila():
 
 @app.route("/postos")
 def postos():
-
-    cursor = conexao.cursor(dictionary=True , buffered=True)
-
-    cursor.execute("""
-        SELECT nome, endereco
-        FROM postos
-    """)
-
-    postos = cursor.fetchall()
-
-    cursor.close()
-
-    return render_template(
-        "postos.html",
-        postos=postos
-    )
+    return render_template("postos.html", postos=listar_postos_com_dias())
 
 @app.route("/profissionais")
 def profissionais_disponiveis():
@@ -448,20 +555,21 @@ def profissionais_disponiveis():
     cursor = conexao.cursor(dictionary=True, buffered=True)
 
     cursor.execute("""
-    SELECT nome, especialidade
-    FROM pessoa
-    INNER JOIN profissional
-    ON pessoa.id = profissional.id
-""")
+        SELECT pessoa.nome, profissional.especialidade,
+               GROUP_CONCAT(postos.nome ORDER BY postos.nome SEPARATOR ', ') AS postos
+        FROM pessoa
+        INNER JOIN profissional ON pessoa.id = profissional.id
+        LEFT JOIN profissional_posto ON profissional.id = profissional_posto.id_profissional
+        LEFT JOIN postos ON profissional_posto.id_posto = postos.id
+        WHERE profissional.disponivel = 1
+        GROUP BY pessoa.id, pessoa.nome, profissional.especialidade
+        ORDER BY pessoa.nome
+    """)
 
     profissionais = cursor.fetchall()
-
     cursor.close()
 
-    return render_template(
-        "profissionais.html",
-        profissionais=profissionais
-    )
+    return render_template("profissionais.html", profissionais=profissionais)
 
 @app.route("/cadastro_profissional", methods=["GET", "POST"])
 def cadastro_profissional():
@@ -479,6 +587,7 @@ def cadastro_profissional():
         confirmar_senha = request.form["confirmar_senha"]
         especialidade = request.form["especialidade"]
         registro = request.form["registro"]
+        ids_postos = request.form.getlist("postos")
 
         if senha != confirmar_senha:
             flash("As senhas não são iguais.", "erro")
@@ -488,11 +597,33 @@ def cadastro_profissional():
             flash("O profissional deve ter 18 anos ou mais.", "erro")
             return redirect(request.path)
 
+        if not ids_postos:
+            flash("Marque pelo menos um posto onde você atende.", "erro")
+            return redirect(request.path)
+
         cursor = conexao.cursor(buffered=True)
+
+        # Os postos escolhidos não podem funcionar no mesmo dia da semana
+        dias_usados = []
+        for id_posto in ids_postos:
+            cursor.execute("SELECT dia_semana FROM posto_dias WHERE id_posto = %s", (id_posto,))
+            dias_usados += [linha[0] for linha in cursor.fetchall()]
+
+        if len(dias_usados) != len(set(dias_usados)):
+            cursor.close()
+            flash("Os postos escolhidos funcionam no mesmo dia da semana. Escolha postos em dias diferentes.", "erro")
+            return redirect(request.path)
 
         try:
             profissional = Profissional(nome, idade, cpf, email, senha, registro, especialidade)
-            profissional.salvar(cursor)
+            id_profissional = profissional.salvar(cursor)
+
+            for id_posto in ids_postos:
+                cursor.execute(
+                    "INSERT INTO profissional_posto (id_profissional, id_posto) VALUES (%s, %s)",
+                    (id_profissional, id_posto)
+                )
+
             conexao.commit()
             cursor.close()
             flash("Conta criada com sucesso! Faça login para continuar.", "sucesso")
@@ -504,7 +635,7 @@ def cadastro_profissional():
             flash("CPF, e-mail ou CRM já cadastrado no sistema.", "erro")
             return redirect(request.path)
 
-    return render_template("cadastro_profissional.html")
+    return render_template("cadastro_profissional.html", postos=listar_postos_com_dias())
 
 
 @app.route("/painel_profissional")

@@ -5,7 +5,7 @@
 {% block conteudo %}
 
 <h1 class="pagina-titulo">Postos de Saúde</h1>
-<p class="pagina-subtexto">Confira as unidades de saúde e as especialidades atendidas em cada uma.</p>
+<p class="pagina-subtexto">Confira as unidades de saúde e os dias de atendimento de cada uma.</p>
 
 {% for posto in postos %}
 <div class="lista-item">
@@ -14,14 +14,8 @@
     </div>
     <div class="lista-info">
         <strong>{{ posto.nome }}</strong>
-        <span>{{ posto.endereco }}</span>
-        <div style="margin-top:8px; display:flex; gap:6px; flex-wrap:wrap;">
-            {% for e in posto.especialidades %}
-                <span class="badge badge-finalizada">{{ e }}</span>
-            {% else %}
-                <span style="font-size:0.8rem;">Nenhum profissional disponível no momento</span>
-            {% endfor %}
-        </div>
+        <span style="display:block;">{{ posto.endereco }}</span>
+        <span style="display:block;">Atendimento: {{ posto.dias_texto }}</span>
     </div>
 </div>
 {% else %}
