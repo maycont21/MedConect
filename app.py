@@ -307,40 +307,7 @@ def agendar():
 
     return render_template("agendar.html", especialidades=especialidades)
 
-@app.route("/api/horarios_disponiveis")
-def horarios_disponiveis():
 
-    id_profissional = request.args.get("profissional")
-    data = request.args.get("data")
-
-    if not id_profissional or not data:
-        return jsonify([])
-
-    if data < date.today().isoformat():
-        return jsonify([])
-
-    cursor = conexao.cursor(buffered=True)
-    cursor.execute("""
-        SELECT horario
-        FROM consultas
-        WHERE id_profissional = %s AND data_consulta = %s AND status = 'Agendada'
-    """, (id_profissional, data))
-
-    ocupados = []
-    for (horario,) in cursor.fetchall():
-        segundos = int(horario.total_seconds())
-        ocupados.append(f"{segundos // 3600:02d}:{(segundos % 3600) // 60:02d}")
-    cursor.close()
-
-    livres = [h for h in HORARIOS_ATENDIMENTO if h not in ocupados]
-
-    # Se a data for hoje, tira os horários que já passaram
-    if data == date.today().isoformat():
-        agora = datetime.now().strftime("%H:%M")
-        livres = [h for h in livres if h > agora]
-
-    return jsonify(livres)
-      
     
     
 @app.route("/api/profissionais_por_especialidade")
