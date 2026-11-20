@@ -1,51 +1,60 @@
+import os
+from dotenv import load_dotenv
 from flask import Flask, render_template, request, redirect, session, jsonify, flash
+from werkzeug.security import check_password_hash
 from datetime import date, datetime
 import mysql.connector
 from models import Pessoa, Paciente, Profissional
+
+load_dotenv()
+
 HORARIOS_ATENDIMENTO = ["08:00", "09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00"]
 
-# Uma consulta "Agendada" vira "Expirada" quando passam estes minutos do horário marcado
+# Uma consulta "Agendada" vira "Expirada" quando passam estes minutos do horário marcad
 MINUTOS_TOLERANCIA = 60
 
 DIAS_SEMANA = ["segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado", "domingo"]
 
+CODIGO_ACESSO = os.getenv("CODIGO_ACESSO", "saude2026")
+
 conexao = mysql.connector.connect(
-    host="localhost",
-    user="root",
-    password="Mavitoria12@",
-    database="medconnect"
+    host=os.getenv("DB_HOST", "localhost"),
+    user=os.getenv("DB_USER", "root"),
+    password=os.getenv("DB_PASSWORD"),
+    database=os.getenv("DB_NAME", "medconnect")
 )
 cursor = conexao.cursor()
 if conexao.is_connected():
     print("Conexão com o MySQL realizada com sucesso!")
 
-app=Flask(__name__)
-app.secret_key = "medconnect_chave_secreta_123"
+app = Flask(__name__)
+app.secret_key = os.getenv("SECRET_KEY")
+app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax")
+
+
+ROTAS_PUBLICAS = {"inicio", "escolha", "login", "cadastro_paciente", "cadastro_profissional", "sair", "static"}
+ROTAS_PACIENTE = {"painel_paciente", "agendar", "consultas", "cancelar_consulta", "fila"}
+ROTAS_PROFISSIONAL = {"painel_profissional", "consultas_agendadas", "finalizar_atendimento",
+                      "fila_pacientes", "quantidade_fila", "encerrar_expediente"}
+
 
 @app.before_request
-def expirar_consultas_vencidas():
-
-    if request.endpoint == "static":
+def proteger_rotas():
+    rota = request.endpoint
+    if rota is None or rota in ROTAS_PUBLICAS:
         return
 
-    cursor = conexao.cursor(buffered=True)
+    if "id_pessoa" not in session:
+        flash("Faça login para continuar.", "erro")
+        return redirect("/login")
 
-    cursor.execute("""
-        UPDATE consultas
-        SET status = 'Expirada'
-        WHERE status = 'Agendada'
-        AND TIMESTAMP(data_consulta, horario) < NOW() - INTERVAL %s MINUTE
-    """, (MINUTOS_TOLERANCIA,))
+    perfil = session.get("escolha")
+    area_errada = (rota in ROTAS_PROFISSIONAL and perfil != "Profissional") or \
+                  (rota in ROTAS_PACIENTE and perfil != "Paciente")
 
-    cursor.execute("""
-        UPDATE fila
-        INNER JOIN consultas ON fila.id_consulta = consultas.id
-        SET fila.atendido = 1
-        WHERE consultas.status = 'Expirada' AND fila.atendido = 0
-    """)
-
-    conexao.commit()
-    cursor.close()
+    if area_errada:
+        flash("Você não tem permissão para acessar essa página.", "erro")
+        return redirect("/painel_profissional" if perfil == "Profissional" else "/painel_paciente")
 
 @app.route("/")
 def inicio():
@@ -79,7 +88,6 @@ def listar_postos_com_dias():
     return postos
 
 
-
 @app.route("/login", methods=["GET", "POST"])
 def login():
 
@@ -89,43 +97,30 @@ def login():
         senha = request.form["senha"]
 
         cursor = conexao.cursor(dictionary=True, buffered=True)
-
-        sql = """
-        SELECT * FROM pessoa
-        WHERE email = %s AND senha = %s
-        """
-
-        cursor.execute(sql, (email, senha))
-
+        cursor.execute("SELECT * FROM pessoa WHERE email = %s", (email,))
         usuario = cursor.fetchone()
-
         cursor.close()
-        if usuario:
 
+        if usuario and check_password_hash(usuario["senha"], senha):
+
+            session.clear()
             session["id_pessoa"] = usuario["id"]
             session["nome"] = usuario["nome"]
             session["escolha"] = usuario["escolha"]
 
-            if usuario["escolha"] == "Paciente":
-                return redirect("/painel_paciente")
-
-            elif usuario["escolha"] == "Profissional":
+            if usuario["escolha"] == "Profissional":
                 cursor2 = conexao.cursor(buffered=True)
-                cursor2.execute(
-                    "UPDATE profissional SET disponivel = 1 WHERE id = %s",
-                    (usuario["id"],)
-                )
+                cursor2.execute("UPDATE profissional SET disponivel = 1 WHERE id = %s", (usuario["id"],))
                 conexao.commit()
                 cursor2.close()
-
                 return redirect("/painel_profissional")
 
-        else:
-            flash("E-mail ou senha inválidos.", "erro")
-            return redirect("/login")
+            return redirect("/painel_paciente")
+
+        flash("E-mail ou senha inválidos.", "erro")
+        return redirect("/login")
 
     return render_template("login.html")
-
 @app.route("/encerrar_expediente")
 def encerrar_expediente():
 
@@ -542,7 +537,7 @@ def profissionais_disponiveis():
 def cadastro_profissional():
     if request.method == "POST":
 
-        if request.form["codigo_acesso"] != "saude2026":
+        if request.form["codigo_acesso"] != CODIGO_ACESSO:
             flash("Código de acesso inválido. Procure a secretaria de saúde.", "erro")
             return redirect(request.path)
 
@@ -750,6 +745,5 @@ def quantidade_fila():
 
     return render_template("quantidade_fila.html", quantidade=quantidade)
 
-if __name__=="__main__":
-    app.run(debug=True)
-
+if __name__ == "__main__":
+    app.run(debug=os.getenv("FLASK_DEBUG") == "1")

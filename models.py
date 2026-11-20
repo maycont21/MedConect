@@ -1,10 +1,12 @@
+from werkzeug.security import generate_password_hash
+
 class Pessoa:
     def __init__(self, nome, idade, cpf, email, senha):
         self.nome = nome
         self.idade = idade
         self.cpf = cpf
         self.email = email
-        self.senha = senha
+        self.senha = generate_password_hash(senha)
 
     def salvar_pessoa(self, cursor, escolha):
         sql = """
