@@ -24,12 +24,12 @@
 
             {% include '_flash.html' %}
 
-            <form method="POST" class="cartao">
+                <form method="POST" class="cartao" autocomplete="off">
                 <label>E-mail</label>
-                <input type="email" name="email" placeholder="Digite seu e-mail" required>
+                <input type="email" name="email" placeholder="Digite seu e-mail" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')" required>
 
                 <label>Senha</label>
-                <input type="password" name="senha" placeholder="Digite sua senha" required>
+                <input type="password" name="senha" placeholder="Digite sua senha" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly')" required>
 
                 <button type="submit" class="btn-largo">Entrar</button>
             </form>
