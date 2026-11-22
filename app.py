@@ -746,4 +746,4 @@ def quantidade_fila():
     return render_template("quantidade_fila.html", quantidade=quantidade)
 
 if __name__ == "__main__":
-    app.run(debug=os.getenv("FLASK_DEBUG") == "1")
+    app.run(debug=os.getenv("FLASK_DEBUG") == "0")
