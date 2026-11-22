@@ -1,4 +1,5 @@
 import os
+from urllib.parse import urlparse, unquote
 from dotenv import load_dotenv
 from flask import Flask, render_template, request, redirect, session, jsonify, flash
 from werkzeug.security import check_password_hash
@@ -17,15 +18,31 @@ DIAS_SEMANA = ["segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", 
 
 CODIGO_ACESSO = os.getenv("CODIGO_ACESSO", "saude2026")
 
-conexao = mysql.connector.connect(
-    host=os.getenv("DB_HOST", "localhost"),
-    user=os.getenv("DB_USER", "root"),
-    password=os.getenv("DB_PASSWORD"),
-    database=os.getenv("DB_NAME", "medconnect")
-)
+DATABASE_URL = os.getenv("DATABASE_URL")
+
+if DATABASE_URL:
+    db = urlparse(DATABASE_URL)
+
+    conexao = mysql.connector.connect(
+        host=db.hostname,
+        port=db.port or 3306,
+        user=unquote(db.username),
+        password=unquote(db.password),
+        database=db.path.lstrip("/")
+    )
+else:
+    conexao = mysql.connector.connect(
+        host=os.getenv("DB_HOST", "localhost"),
+        user=os.getenv("DB_USER", "root"),
+        password=os.getenv("DB_PASSWORD"),
+        database=os.getenv("DB_NAME", "medconnect")
+    )
+
 cursor = conexao.cursor()
+
 if conexao.is_connected():
     print("Conexão com o MySQL realizada com sucesso!")
+
 
 app = Flask(__name__)
 app.secret_key = os.getenv("SECRET_KEY")
